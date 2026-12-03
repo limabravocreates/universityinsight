@@ -18,8 +18,8 @@ jobs:
         run: |
           mkdir -p raw
           python scripts/fetch_hesa.py || {
-            pip install playwright && python -m playwright install --with-deps chromium
-            python scripts/fetch_hesa.py --browser
+            pip install playwright
+            xvfb-run -a python scripts/fetch_hesa.py --browser
           }
       - name: Build data.js
         run: python scripts/build_data.py
