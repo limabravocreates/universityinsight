@@ -29,18 +29,25 @@ def plain():
 
 
 def browser():
+    """Headed Chrome (run under xvfb) is less likely to be challenged than headless. Waits for the challenge to clear."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch()
-        ctx = b.new_context(user_agent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36')
+        try:
+            b = p.chromium.launch(channel='chrome', headless=False)
+        except Exception:
+            b = p.chromium.launch(headless=False)
+        ctx = b.new_context()
         page = ctx.new_page()
         for name, url in FILES.items():
             page.goto(PAGES[name], wait_until='domcontentloaded')
-            page.wait_for_timeout(8000)  # let any challenge finish
+            for _ in range(30):  # up to ~60s for any 'Just a moment' check to clear
+                if 'just a moment' not in page.title().lower():
+                    break
+                page.wait_for_timeout(2000)
             r = ctx.request.get(url, timeout=300000)
             body = r.body()
             if r.status != 200 or body[:5].lower() in (b'<!doc', b'<html'):
-                print(f'{name}: status {r.status}, challenge not passed', file=sys.stderr)
+                print(f'{name}: status {r.status}, challenge not passed (page title: {page.title()!r})', file=sys.stderr)
                 return False
             (RAW / name).write_bytes(body)
             print(f'{name}: {len(body):,} bytes')
