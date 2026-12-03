@@ -30,14 +30,13 @@ return[
 function status(m,v){if(v==null||m.sector==null)return'No data';const w=m.hw?v-m.sector:m.sector-v;return w>m.band?'Pressure signal':w<-m.band?'Ahead of sector':'In line';}
 function series(id,kind){const p=D.prov[id],sec=D.sector;return(kind==='income'?YRS.filter(y=>D.sector.f[y]):YRS.filter(y=>D.sector.s[y])).map(y=>{let v=null;
 if(kind==='enrol')v=pct(p.s[y]?.[0],sec.s[y]?.[0]);else if(kind==='nonuk'){const x=p.s[y],z=sec.s[y];v=x&&z&&x[2]!=null&&x[3]!=null?pct(x[2]+x[3],z[2]+z[3]):null}else v=pct(p.f[y]?.[0],sec.f[y]?.[0]);return{y,v}});}
-function chart(data,label){const W=360,H=270,L=20,R=20,T=58,B=34;const vs=data.filter(d=>d.v!=null).map(d=>d.v);if(!vs.length)return'';
-let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.15||.05;lo-=pad;hi+=pad;
+function chart(data,label){const W=360,H=250,L=22,R=22,T=34,B=44;const vs=data.filter(d=>d.v!=null).map(d=>d.v);if(!vs.length)return'';
+let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.12||.05;lo-=pad;hi+=pad;
 const X=i=>L+(data.length>1?i*(W-L-R)/(data.length-1):(W-L-R)/2),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
 let path='',pen=false;data.forEach((d,i)=>{if(d.v==null){pen=false;return}path+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(d.v).toFixed(1);pen=true});
-let prev=null;const dots=data.map((d,i)=>{if(d.v==null)return'';const x=X(i).toFixed(1),y=Y(d.v),df=prev==null?null:d.v-prev;prev=d.v;const z=df!=null&&Math.abs(df)<.005;const dl=df==null?'':`<text class="dl ${z?'fl':df>0?'up':'dn'}" x="${x}" y="${(y-24).toFixed(1)}" text-anchor="middle">${z?'=':(df>0?'\u25B2':'\u25BC')+Math.abs(df).toFixed(2)}</text>`;return`<circle cx="${x}" cy="${y.toFixed(1)}" r="3.5" fill="#5f9e91"><title>${d.y}: ${d.v.toFixed(2)}%${df==null?'':' ('+(df>=0?'+':'')+df.toFixed(2)+' pts on the year before)'}</title></circle><text class="pv" x="${x}" y="${(y-10).toFixed(1)}" text-anchor="middle">${d.v.toFixed(2)}</text>${dl}`}).join('');
-const xl=data.map((d,i)=>`<text class="yl" x="${X(i).toFixed(1)}" y="${H-10}" text-anchor="middle">${d.y.slice(2)}</text>`).join('');
+const dots=data.map((d,i)=>d.v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(d.v).toFixed(1)}" r="3.5" fill="#5f9e91"><title>${d.y}: ${d.v.toFixed(2)}%</title></circle><text x="${X(i).toFixed(1)}" y="${(Y(d.v)+(i%2?19:-9)).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#2a2220" stroke="#fdfcfa" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${d.v.toFixed(2)}%</text>`).join('');
+const xl=[0,Math.floor(data.length/2),data.length-1].map(i=>`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${i===0?'start':i===data.length-1?'end':'middle'}">${data[i].y}</text>`).join('');
 return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" width="100%"><path d="${path}" fill="none" stroke="#5f9e91" stroke-width="2.5"/>${dots}${xl}</svg>
-<p class="cap">Each label is the share in percent for that academic year (15/16 is 2015/16). The arrow shows the gain (up) or loss (down) in percentage points on the year before.</p>
 <details><summary>View chart data</summary><table>${data.map(d=>`<tr><td>${d.y}</td><td>${d.v==null?'No data':d.v.toFixed(2)+'%'}</td></tr>`).join('')}</table></details>`;}
 const TOP={cuts:['Cost and portfolio restructuring','Offer a fast course-viability and cost review: which programmes carry their cost, which markets sustain income, and what to protect.'],
 finance:['Income resilience','Open a conversation on financial planning: income mix, scenarios for fee and recruitment shocks, and which choices to make first.'],
