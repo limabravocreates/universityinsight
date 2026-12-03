@@ -2,7 +2,7 @@
 
 Pick a UK higher education provider, see its share of the UK market over time, benchmark it against the sector and screen it as a prospect. Built on HESA open data (CC BY 4.0, https://www.hesa.ac.uk).
 
-Static site: `index.html`, `app.js`, `style.css`, `data.js` (generated), `news.js` (hand-collected snapshot).
+Static site: `index.html`, `app.js`, `style.css`, `data.js` (generated), `news.js` (generated).
 
 ## News
 `scripts/fetch_news.py` runs daily (`refresh-news.yml`): Google News RSS search per university (150 largest), kept only if the name is in the headline. Rule-based theme tags. If most lookups fail, `news.js` is left as it was. Google's feed terms say personal, non-commercial use, so keep this internal-tool scale.
