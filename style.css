@@ -24,3 +24,4 @@ ol.l{padding-left:22px}ol.l li{margin:10px 0}
 svg text{font:12px system-ui;fill:#6b5f5b}svg text.pv{font:600 11px system-ui;fill:#2a2220;paint-order:stroke;stroke:#fdfcfa;stroke-width:3px;stroke-linejoin:round}svg text.yl{font-size:10.5px}
 footer{margin-top:56px;color:var(--ink2);font-size:14px;text-align:center}
 details{margin-top:6px;font-size:14px;color:var(--ink2)}table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}
+svg text.dl{font:600 10px system-ui;paint-order:stroke;stroke:#fdfcfa;stroke-width:3px;stroke-linejoin:round}svg text.up{fill:#2f7a69}svg text.dn{fill:#b4543f}svg text.fl{fill:#6b5f5b}
