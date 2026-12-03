@@ -1,7 +1,8 @@
 name: Refresh HESA data
+# Manual only. HESA's Cloudflare bot check blocks GitHub runners (tested: plain, headless and headed Chrome all got 403),
+# so this will fail unless HESA changes that. The data is refreshed by running scripts/build_data.py on files
+# downloaded in a normal browser, then committing data.js (see README).
 on:
-  schedule:
-    - cron: '17 6 * * *'   # daily check; HESA publishes annually (students mid-Dec, finance in spring)
   workflow_dispatch: {}
 permissions:
   contents: write
