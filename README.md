@@ -7,12 +7,15 @@ Static site: `index.html`, `app.js`, `style.css`, `data.js` (generated), `news.j
 ## News
 `scripts/fetch_news.py` runs daily (`refresh-news.yml`): Google News RSS search per university (150 largest), kept only if the name is in the headline. Rule-based theme tags. If most lookups fail, `news.js` is left as it was. Google's feed terms say personal, non-commercial use, so keep this internal-tool scale.
 
-## Data refresh
-`scripts/fetch_hesa.py` downloads three HESA files (students Table 1, finances Table 1, finances Table 6). `scripts/build_data.py` turns them into `data.js`. The GitHub Action `refresh-data.yml` runs this daily and commits only when the data changed.
+## Data refresh (semi-automatic)
+HESA publishes three files this site uses: students Table 1 (zip), finances Table 1 (csv), finances Table 6 (zip), at https://www.hesa.ac.uk/data-and-analysis. Student data comes out each December, finance in spring.
 
-HESA sits behind a bot challenge. The Action tries a plain download, then a headless browser. If both are blocked the run fails and the site keeps its previous data. Fallback: download the three files by hand into `raw/` and run `python scripts/build_data.py`, or upload them and run the workflow.
+HESA sits behind a Cloudflare bot check. GitHub Actions runners get HTTP 403 from it (tested with plain download, headless Chromium and headed Chrome), so the download cannot be scheduled there. To refresh:
+1. Download the three files in a normal browser into `raw/` (names: `students-table-1.zip`, `finances-table-1.csv`, `finances-table-6.zip`).
+2. Run `python scripts/build_data.py`. It reproduced the original hand-built data exactly. It stops with an error if a column is missing or fewer than 200 providers have data.
+3. Commit `data.js`.
 
-The site reads the latest year in the data for students and finance separately, so a new student year appears without any code change. Finance for a year usually publishes months after students.
+The site reads the latest year in the data for students and finance separately, so a new year appears with no code change. `refresh-data.yml` is manual only and is kept in case HESA lifts the block.
 
 ## Not automatic
 - The "Context from other public sources" box is hand-added.
