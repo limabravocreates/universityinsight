@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Refresh news.js: recent headlines per university from Google News RSS (no key needed).
+
+Rules
+- Looks up the largest TOP_N providers by latest enrolments, one request each, politely paced.
+- Keeps an item only if the provider's name (minus a leading 'The') appears in the headline.
+- Keeps up to 3 newest items from the last 14 days per provider. Tags each by keyword (rule-based).
+- Fail safe: a provider whose request fails keeps its previous items (up to 21 days old). If most requests
+  fail the file is left untouched and the script exits with an error.
+Output: news.js = window.NEWS = {ukprn: [{t,u,d,tag,src}]}; window.NEWS_META = {updated, checked, withNews, failed}
+"""
+import json, re, sys, time, pathlib, datetime, html, urllib.request, urllib.parse, urllib.error
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TOP_N = int(sys.argv[sys.argv.index('--top') + 1]) if '--top' in sys.argv else 150
+DELAY = 4.0
+MAX_AGE, KEEP_AGE, PER_PROV = 14, 21, 3
+UA = 'Mozilla/5.0 (compatible; UniversityInsight news refresh)'
+
+TAGS = [
+ ('cuts', r'redundanc|job cuts|cost[- ]sav|restructur|voluntary severance|cuts? to'),
+ ('finance', r'deficit|financ|budget|surplus|insolven|credit rating|borrowing|bond'),
+ ('intl', r'international student|visa|overseas student|non-eu|recruitment of international|international recruitment'),
+ ('tne', r'transnational|overseas campus|branch campus|campus in (india|dubai|malaysia|china|egypt|nigeria)'),
+ ('partner', r'partnership|partners with|joint venture|collaborat|memorandum|mou\b'),
+ ('research', r'research|study finds|scientists|discover|breakthrough|trial'),
+ ('funding', r'£\d.*(fund|grant|investment)|funding|grant|awarded'),
+ ('studentsvc', r'student (experience|wellbeing|mental health|support|union)|accommodation|halls'),
+ ('ai', r'\bai\b|artificial intelligence|machine learning|chatgpt'),
+ ('governance', r'governance|vice-chancellor|chancellor|council|board|appoint|resign|investigation|inquiry'),
+ ('cyber', r'cyber|data breach|hack|ransomware'),
+ ('rank', r'ranking|league table|top \d+|rated|tef\b|ref\b'),
+ ('outcomes', r'graduate (outcome|employ)|employability|dropout|continuation|student success'),
+ ('recruit', r'applications|admissions|clearing|ucas|enrolment'),
+ ('capital', r'new building|campus development|construction|masterplan|estate|£\d+m? (building|campus|centre)'),
+ ('enterprise', r'spin-?out|startup|start-up|entrepreneur|innovation|enterprise'),
+ ('engage', r'community|outreach|widening participation|public lecture|festival'),
+ ('heritage', r'anniversary|history|heritage|archive|museum|founded'),
+ ('strategy', r'strategy|strategic|future of|vision|plan'),
+]
+
+
+def tag_for(title):
+    t = title.lower()
+    for tag, rx in TAGS:
+        if re.search(rx, t):
+            return tag
+    return None
+
+
+def load_js(path, var):
+    try:
+        t = pathlib.Path(path).read_text()
+        return json.loads(t[t.index('{'):t.rindex('}') + 1])
+    except Exception:
+        return {}
+
+
+def core(name):
+    n = re.sub(r'^the\s+', '', name.strip(), flags=re.I)
+    return n
+
+
+def name_in_title(nm, title):
+    """True if nm appears in the title and is not the tail of a longer proper name
+    (e.g. 'Open University' inside 'Allama Iqbal Open University')."""
+    for m in re.finditer(re.escape(nm), title):
+        before = re.sub(r'(?i)\bthe\s*$', '', title[:m.start()]).rstrip(' ')
+        if not before:
+            return True
+        if before[-1] in ',:;-–—(\'"‘“|':
+            return True
+        last = before.split(' ')[-1]
+        if last[:1].isupper() and last.lower() not in ('at', 'in', 'to', 'by', 'of'):
+            continue  # preceded by a capitalised word: probably a different institution
+        return True
+    return False
+
+
+def fetch(name):
+    q = f'"{core(name)}" when:{MAX_AGE}d'
+    url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q, 'hl': 'en-GB', 'gl': 'GB', 'ceid': 'GB:en'})
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    try:
+        raw = urllib.request.urlopen(req, timeout=30).read()
+    except urllib.error.HTTPError as e:
+        if e.code != 429:
+            raise
+        time.sleep(45)  # rate limited: wait once, then retry
+        raw = urllib.request.urlopen(req, timeout=30).read()
+    root = ET.fromstring(raw)
+    items = []
+    key = core(name).lower()
+    for it in root.iter('item'):
+        title = html.unescape(it.findtext('title') or '')
+        src_el = it.find('source')
+        src = (src_el.text if src_el is not None else '') or ''
+        if src and title.endswith(' - ' + src):
+            title = title[: -len(src) - 3]
+        if not name_in_title(core(name), title):
+            continue  # relevance filter: provider name must be in the headline, as that university
+        try:
+            d = parsedate_to_datetime(it.findtext('pubDate')).astimezone(datetime.timezone.utc)
+        except Exception:
+            continue
+        items.append({'t': title.strip(), 'u': it.findtext('link') or '', 'd': d.date().isoformat(), 'tag': tag_for(title), 'src': src})
+    seen, out = set(), []
+    for x in sorted(items, key=lambda x: x['d'], reverse=True):
+        k = re.sub(r'\W+', '', x['t'].lower())[:60]
+        if k in seen or not x['u']:
+            continue
+        seen.add(k)
+        out.append(x)
+    return out[:PER_PROV]
+
+
+def main():
+    data = load_js(ROOT / 'data.js', 'DATA')
+    if not data:
+        sys.exit('data.js missing or unreadable')
+    ly = max(data['sector']['s'])
+    provs = sorted(((p['s'][ly][0] or 0, pid, p['n']) for pid, p in data['prov'].items() if p['s'].get(ly) and p['s'][ly][0]), reverse=True)[:TOP_N]
+    old = load_js(ROOT / 'news.js', 'NEWS')
+    old_news = old.get('news', {}) if 'news' in old else old
+    today = datetime.date.today()
+    news, failed, ok = {}, 0, 0
+    for i, (_, pid, name) in enumerate(provs):
+        try:
+            items = fetch(name)
+            ok += 1
+            if items:
+                news[pid] = items
+        except Exception as e:
+            failed += 1
+            print(f'{name}: {type(e).__name__} {e}', file=sys.stderr)
+            keep = [x for x in old_news.get(pid, []) if (today - datetime.date.fromisoformat(x['d'])).days <= KEEP_AGE]
+            if keep:
+                news[pid] = keep
+            if failed >= 10 and ok == 0:
+                break
+        time.sleep(DELAY)
+    if ok < max(5, len(provs) * 0.5):
+        sys.exit(f'Only {ok} of {len(provs)} lookups worked, leaving news.js unchanged')
+    meta = {'updated': today.isoformat(), 'checked': len(provs), 'withNews': sum(1 for k in news if k in {p[1] for p in provs}), 'failed': failed}
+    (ROOT / 'news.js').write_text('window.NEWS = ' + json.dumps(news, ensure_ascii=False, separators=(',', ':')) + ';\nwindow.NEWS_META = ' + json.dumps(meta) + ';\n')
+    print(meta)
+
+
+if __name__ == '__main__':
+    main()
