@@ -30,11 +30,11 @@ return[
 function status(m,v){if(v==null||m.sector==null)return'No data';const w=m.hw?v-m.sector:m.sector-v;return w>m.band?'Pressure signal':w<-m.band?'Ahead of sector':'In line';}
 function series(id,kind){const p=D.prov[id],sec=D.sector;return(kind==='income'?YRS.filter(y=>D.sector.f[y]):YRS.filter(y=>D.sector.s[y])).map(y=>{let v=null;
 if(kind==='enrol')v=pct(p.s[y]?.[0],sec.s[y]?.[0]);else if(kind==='nonuk'){const x=p.s[y],z=sec.s[y];v=x&&z&&x[2]!=null&&x[3]!=null?pct(x[2]+x[3],z[2]+z[3]):null}else v=pct(p.f[y]?.[0],sec.f[y]?.[0]);return{y,v}});}
-function chart(data,label){const W=360,H=250,L=22,R=22,T=34,B=44;const vs=data.filter(d=>d.v!=null).map(d=>d.v);if(!vs.length)return'';
+function chart(data,label){const W=360,H=250,L=22,R=22,T=52,B=34;const vs=data.filter(d=>d.v!=null).map(d=>d.v);if(!vs.length)return'';
 let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.12||.05;lo-=pad;hi+=pad;
 const X=i=>L+(data.length>1?i*(W-L-R)/(data.length-1):(W-L-R)/2),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
 let path='',pen=false;data.forEach((d,i)=>{if(d.v==null){pen=false;return}path+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(d.v).toFixed(1);pen=true});
-const dots=data.map((d,i)=>d.v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(d.v).toFixed(1)}" r="3.5" fill="#5f9e91"><title>${d.y}: ${d.v.toFixed(2)}%</title></circle><text x="${X(i).toFixed(1)}" y="${(Y(d.v)+(i%2?19:-9)).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#2a2220" stroke="#fdfcfa" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${d.v.toFixed(2)}%</text>`).join('');
+const dots=data.map((d,i)=>d.v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(d.v).toFixed(1)}" r="3.5" fill="#5f9e91"><title>${d.y}: ${d.v.toFixed(2)}%</title></circle><text transform="translate(${(X(i)+4).toFixed(1)} ${(Y(d.v)-9).toFixed(1)}) rotate(-90)" text-anchor="start" font-size="11.5" font-weight="600" fill="#2a2220" stroke="#fdfcfa" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${d.v.toFixed(2)}%</text>`).join('');
 const xl=[0,Math.floor(data.length/2),data.length-1].map(i=>`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${i===0?'start':i===data.length-1?'end':'middle'}">${data[i].y}</text>`).join('');
 return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" width="100%"><path d="${path}" fill="none" stroke="#5f9e91" stroke-width="2.5"/>${dots}${xl}</svg>
 <details><summary>View chart data</summary><table>${data.map(d=>`<tr><td>${d.y}</td><td>${d.v==null?'No data':d.v.toFixed(2)+'%'}</td></tr>`).join('')}</table></details>`;}
