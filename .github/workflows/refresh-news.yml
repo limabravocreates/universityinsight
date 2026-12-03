@@ -1,7 +1,7 @@
 name: Refresh news
 on:
   schedule:
-    - cron: '41 5 * * *'   # daily
+    - cron: '41 */3 * * *'   # every 3 hours
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -9,13 +9,13 @@ concurrency: refresh-news
 jobs:
   news:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Fetch headlines (leaves news.js untouched if too many lookups fail)
-        run: python scripts/fetch_news.py --top 150
+        run: python scripts/fetch_news.py --top 400
       - name: Commit
         run: |
           git config user.name "news-refresh"
