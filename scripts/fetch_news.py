@@ -2,9 +2,9 @@
 """Refresh news.js: recent headlines per university from Google News RSS (no key needed).
 
 Rules
-- Looks up the largest TOP_N providers by latest enrolments, one request each, politely paced.
+- Looks up every provider with latest-year enrolments (up to TOP_N), one request each, politely paced. A provider with no matching headline gets a second, broader query.
 - Keeps an item only if the provider's name (minus a leading 'The') appears in the headline.
-- Keeps up to 3 newest items from the last 14 days per provider. Tags each by keyword (rule-based).
+- Keeps up to 5 newest items from the last 30 days per provider. Tags each by keyword (rule-based).
 - Fail safe: a provider whose request fails keeps its previous items (up to 21 days old). If most requests
   fail the file is left untouched and the script exits with an error.
 Output: news.js = window.NEWS = {ukprn: [{t,u,d,tag,src}]}; window.NEWS_META = {updated, checked, withNews, failed}
@@ -14,9 +14,9 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TOP_N = int(sys.argv[sys.argv.index('--top') + 1]) if '--top' in sys.argv else 150
-DELAY = 4.0
-MAX_AGE, KEEP_AGE, PER_PROV = 14, 21, 3
+TOP_N = int(sys.argv[sys.argv.index('--top') + 1]) if '--top' in sys.argv else 400
+DELAY = 3.0
+MAX_AGE, KEEP_AGE, PER_PROV = 30, 30, 5
 UA = 'Mozilla/5.0 (compatible; UniversityInsight news refresh)'
 
 TAGS = [
@@ -80,7 +80,14 @@ def name_in_title(nm, title):
 
 
 def fetch(name):
-    q = f'"{core(name)}" when:{MAX_AGE}d'
+    items = fetch_q(name, f'"{core(name)}" when:{MAX_AGE}d')
+    if not items:
+        time.sleep(DELAY)
+        items = fetch_q(name, f'"{core(name)}" UK university news when:{MAX_AGE}d')
+    return items
+
+
+def fetch_q(name, q):
     url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q, 'hl': 'en-GB', 'gl': 'GB', 'ceid': 'GB:en'})
     req = urllib.request.Request(url, headers={'User-Agent': UA})
     try:
