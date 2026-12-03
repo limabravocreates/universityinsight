@@ -1,0 +1,114 @@
+(function(){
+const D=window.DATA,NEWS=window.NEWS||{},$=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ys=o=>Object.keys(o).sort(),SY=ys(D.sector.s),FY=ys(D.sector.f),SLY=SY[SY.length-1],SLP=SY[SY.length-2],FLY=FY[FY.length-1],YRS=ys(Object.assign({},D.sector.s,D.sector.f));
+const U='https://www.hesa.ac.uk/data-and-analysis';
+const SS={l:'HESA Student Table 1',u:U+'/students/table-1'},SF={l:'HESA Finance Table 1',u:U+'/finances/table-1'},S6={l:'HESA Finance Table 6',u:U+'/finances/table-6'};
+const a=(s)=>`<a href="${s.u}" target="_blank" rel="noopener">${s.l}</a>`;
+const pct=(x,y)=>(x==null||y==null||y===0)?null:x/y*100;
+const chg=(x,y)=>(x==null||y==null||y===0)?null:(x/y-1)*100;
+const f1=n=>n==null?'Not available':n.toFixed(1)+'%',f2=n=>n==null?'Not available':n.toFixed(2)+'%';
+const num=n=>n==null?'Not available':Math.round(n).toLocaleString('en-GB');
+const gbp=n=>'£'+Math.round(n).toLocaleString('en-GB');
+const fmtD=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const items=(rows)=>rows.map((r,i)=>`<div class="item"><div class="n">${r.n??''}</div><div class="b"><div>${r.name}</div>${r.d?`<div class="d">${r.d}</div>`:''}</div>${r.v?`<div class="v">${r.v}</div>`:''}</div>`).join('');
+const callout=(t,b)=>`<div class="callout"><b>${t}</b>${b}</div>`;
+const facts=r=>`<div class="facts">${r.map(x=>`<div><span>${x[0]}</span><span>${x[1]}</span></div>`).join('')}</div>`;
+const btns=(opts,val,attr)=>`<div class="row">${opts.map(o=>`<button class="${o[0]===val?'sel':''}" data-${attr}="${esc(o[0])}">${esc(o[1])}</button>`).join('')}</div>`;
+
+/* ---- BD ---- */
+const prov=Object.entries(D.prov).filter(([,p])=>p.s[SLY]&&p.s[SLY][0]>0).map(([id,p])=>({id,n:p.n,tot:p.s[SLY][0]})).sort((x,y)=>y.tot-x.tot);
+function metrics(id){const p=D.prov[id],sec=D.sector,s24=p.s[SLY]||[],s23=p.s[SLP]||[],f24=p.f[FLY]||[],ss24=sec.s[SLY],ss23=sec.s[SLP],sf24=sec.f[FLY];
+const sE=(s23[5]??0)<100,sP=(s23[6]??0)<100;
+return[
+{id:'intl',label:'International student fees, share of total income',sector:pct(sf24[5],sf24[0]),val:pct(f24[5],f24[0]),hw:true,band:5,src:S6,year:FLY,angle:'Heavy reliance on international fees. OfS names over-reliance on international fee income as a persistent risk, so lead with diversification: new markets, transnational education, UK and research growth.'},
+{id:'tui',label:'Tuition fees and education contracts, share of total income',sector:pct(sf24[1],sf24[0]),val:pct(f24[1],f24[0]),hw:true,band:5,src:SF,year:FLY,angle:'Income is concentrated in fees. Pitch an income-diversification review: research, commercial, philanthropy and professional education.'},
+{id:'uk',label:'Students with a UK permanent address, share of enrolments',sector:pct(ss24[1],ss24[0]),val:pct(s24[1],s24[0]),hw:false,band:5,src:SS,year:SLY,angle:'A large non-UK student base means more exposure to visa and market shifts. Offer international market and pipeline research.'},
+{id:'neu',label:'Non-EU entrants, change on previous year',sector:chg(ss24[5],ss23[5]),val:sE?null:chg(s24[5],s23[5]),hw:false,band:3,src:SS,year:SLY+' vs '+SLP,angle:'International recruitment is falling faster than the sector. Offer a recruitment diagnostic: proposition, pricing and agent or partner channels.',caution:sE?'Fewer than 100 non-EU entrants last year, so the change is too noisy to use.':''},
+{id:'pgt',label:'Postgraduate taught entrants, change on previous year',sector:chg(ss24[6],ss23[6]),val:sP?null:chg(s24[6],s23[6]),hw:false,band:3,src:SS,year:SLY+' vs '+SLP,angle:"Postgraduate taught demand is weakening. Offer a portfolio and pricing review of Master's courses.",caution:sP?'Fewer than 100 postgraduate taught entrants last year, so the change is too noisy to use.':''},
+{id:'sur',label:'Surplus or deficit for the year, share of total income',sector:pct(sf24[4],sf24[0]),val:pct(f24[4],f24[0]),hw:false,band:3,src:SF,year:FLY+' (includes pension adjustments)',angle:'A weak or negative result puts cost and income resilience first. Offer a recovery and income-plan review.'}];}
+function status(m,v){if(v==null||m.sector==null)return'No data';const w=m.hw?v-m.sector:m.sector-v;return w>m.band?'Pressure signal':w<-m.band?'Ahead of sector':'In line';}
+function series(id,kind){const p=D.prov[id],sec=D.sector;return(kind==='income'?YRS.filter(y=>D.sector.f[y]):YRS.filter(y=>D.sector.s[y])).map(y=>{let v=null;
+if(kind==='enrol')v=pct(p.s[y]?.[0],sec.s[y]?.[0]);else if(kind==='nonuk'){const x=p.s[y],z=sec.s[y];v=x&&z&&x[2]!=null&&x[3]!=null?pct(x[2]+x[3],z[2]+z[3]):null}else v=pct(p.f[y]?.[0],sec.f[y]?.[0]);return{y,v}});}
+function chart(data,label){const W=420,H=230,L=44,R=14,T=14,B=30;const vs=data.filter(d=>d.v!=null).map(d=>d.v);if(!vs.length)return'';
+let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.15||.05;lo=Math.max(0,lo-pad);hi+=pad;
+const X=i=>L+i*(W-L-R)/(data.length-1),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+let path='',pen=false;data.forEach((d,i)=>{if(d.v==null){pen=false;return}path+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(d.v).toFixed(1);pen=true});
+const dots=data.map((d,i)=>d.v==null?'':`<circle cx="${X(i)}" cy="${Y(d.v)}" r="3.5" fill="#5f9e91"><title>${d.y}: ${d.v.toFixed(2)}%</title></circle>`).join('');
+const xl=[0,Math.floor(data.length/2),data.length-1].map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="${i===0?'start':i===data.length-1?'end':'middle'}">${data[i].y}</text>`).join('');
+return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" width="100%"><text x="${L}" y="10" >${hi.toFixed(2)}%</text><text x="${L}" y="${H-B+14}" >${lo.toFixed(2)}%</text><path d="${path}" fill="none" stroke="#5f9e91" stroke-width="2.5"/>${dots}${xl}</svg>
+<details><summary>View chart data</summary><table>${data.map(d=>`<tr><td>${d.y}</td><td>${d.v==null?'No data':d.v.toFixed(2)+'%'}</td></tr>`).join('')}</table></details>`;}
+const TOP={cuts:['Cost and portfolio restructuring','Offer a fast course-viability and cost review: which programmes carry their cost, which markets sustain income, and what to protect.'],
+finance:['Income resilience','Open a conversation on financial planning: income mix, scenarios for fee and recruitment shocks, and which choices to make first.'],
+intl:['International recruitment and partnerships','Offer market intelligence and a diversification plan: which countries, partner types and routes to grow, and what to cut back.'],
+tne:['Transnational education','Offer a benchmark of partnership and transnational models: economics, quality risk and which markets fit.'],
+partner:['Partnership value','Offer a review of what the partnership should deliver: pipeline, income, research and reputation, and how to measure it.'],
+research:['Research impact and commercialisation','Offer research positioning work: where the institution is strong, who funds it, and how to turn it into income and partnerships.'],
+funding:['Funding wins and delivery','Offer support to turn new funding into evidence: outcomes measures, delivery plans and the case for the next bid.'],
+studentsvc:['Student experience and retention','Offer a student-voice and retention study: what drives continuation and satisfaction, and what to prioritise.'],
+ai:['AI strategy and skills','Offer an AI readiness review for teaching, research and operations, with peer benchmarks.'],
+governance:['Reputation and policy governance','Offer a stakeholder and policy review: how decisions are made, tested and explained to students, staff and regulators.'],
+cyber:['Resilience and trust after a data incident','Offer a resilience and communications review: continuity planning, student and staff trust, and sector lessons.'],
+rank:['Using recognition in recruitment','Offer positioning work: how to turn awards and rankings into recruitment and partnership messages that applicants and partners act on.'],
+strategy:['Strategy and sector outlook',"Offer a horizon scan: demand, funding and policy scenarios for the next five years, tied to the institution's strategy."],
+outcomes:['Student outcomes',"Offer a student outcomes benchmark: continuation, completion and progression against peers, and the regulator's expectations."],
+recruit:['Course demand and recruitment','Offer demand forecasting for health and professional courses: where recruitment is weak, where to invest.'],
+capital:['Estates and capital programmes','Offer a business-case review for new facilities: demand, utilisation, funding and return.'],
+enterprise:['Enterprise and regional growth','Offer an engagement and enterprise review: which regional and industry links create income and student opportunities.'],
+engage:['Public and community engagement','Offer an impact framework for engagement work, so it can be shown to funders and regulators.'],
+heritage:['Institutional reputation and community','Offer a stakeholder perception study, covering communities, alumni and partners.']};
+const bd={mode:'share',sel:(prov.find(p=>p.n.includes('University of Manchester'))||prov[0]).id,q:'',kind:'enrol',edits:{}};
+function bdView(){
+const p=D.prov[bd.sel];
+const m=bd.q.trim().length>1?prov.filter(x=>x.n.toLowerCase().includes(bd.q.trim().toLowerCase())).slice(0,6):prov.slice(0,6);
+let h=`<h2>Higher education benchmarker</h2><p>Pick a UK higher education provider and see its share of the UK market over time, or screen it as a consulting prospect against the sector. Every figure comes from HESA open data, with the table and years shown.</p>`+
+btns([['share','Market share, benchmarks and news'],['screen','Prospect screener'],['private','Private clients (approach)']],bd.mode,'mode');
+if(bd.mode==='private')return h+privateView();
+h+=`<h2>Provider: ${esc(p.n)}</h2><label>Search providers<input type="text" id="q" value="${esc(bd.q)}" placeholder="e.g. Leeds, Open University, Warwick"></label>
+<div class="row">${m.map(x=>`<button class="sm ${x.id===bd.sel?'dark':''}" data-pick="${x.id}">${esc(x.n)}</button>`).join('')}</div>
+<p class="cap">${bd.q.trim().length>1?m.length+' match'+(m.length===1?'':'es')+' shown':'Showing the six largest by '+SLY+' enrolments. Type to search all 300 or so providers.'}</p>`;
+return h+(bd.mode==='share'?shareView():screenView());}
+function shareView(){const id=bd.sel,p=D.prov[id],sec=D.sector,k=bd.kind,data=series(id,k),have=data.filter(d=>d.v!=null);
+let h=`<h2>Market share</h2>`+btns([['enrol','All students'],['nonuk','Non-UK students'],['income','Income']],k,'kind');
+if(!have.length)h+=`<div class="callout"><b>No data for this measure</b>HESA has no figures for this provider on this measure.</div>`;else{
+const last=have[have.length-1],first=have[0],ref=data.find(d=>d.y==='2019/20'),y1=k==='income'?FLY:SLY,y0='2019/20';
+const sum=(o)=>o&&o[2]!=null&&o[3]!=null?o[2]+o[3]:null;
+const gp=k==='income'?chg(p.f[y1]?.[0],p.f[y0]?.[0]):k==='nonuk'?chg(sum(p.s[y1]),sum(p.s[y0])):chg(p.s[y1]?.[0],p.s[y0]?.[0]);
+const gs=k==='income'?chg(sec.f[y1][0],sec.f[y0][0]):k==='nonuk'?chg(sum(sec.s[y1]),sum(sec.s[y0])):chg(sec.s[y1][0],sec.s[y0][0]);
+const dp=last&&ref&&ref.v!=null&&last.v!=null?last.v-ref.v:null;const sg=n=>n==null?'Not available':(n>=0?'+':'')+n.toFixed(1)+'%';
+const T=k==='enrol'?'Share of all UK HE student enrolments':k==='nonuk'?'Share of all UK enrolments from students with a non-UK permanent address':'Share of total UK HE provider income';
+h+=`<p class="cap" style="margin-top:16px">${T}</p>`+chart(data,T)+facts([[`Share, ${last.y}`,f2(last.v)],['Change in share since 2019/20',dp==null?'Not available':(dp>=0?'+':'')+dp.toFixed(2)+' percentage points'],['Growth since 2019/20, this provider',sg(gp)],['Growth since 2019/20, whole sector',sg(gs)],[`Earliest share, ${first.y}`,f2(first.v)]])+
+`<p>${dp==null?'There is no 2019/20 figure to compare with.':dp>.005?'The provider has gained share since 2019/20.':dp<-.005?'The provider has lost share since 2019/20.':"The provider's share is broadly unchanged since 2019/20."}</p><p class="cap">Source: ${a(k==='income'?SF:SS)}. Share is the provider's figure divided by the sector total in the same table and year.</p>`;}
+const s24=p.s[SLY],f24=p.f[FLY];
+h+=`<h2>Latest figures</h2>`+facts([[`Enrolments ${SLY}`,num(s24?.[0])],[`Non-UK students ${SLY}`,s24&&s24[2]!=null?num(s24[2]+s24[3]):'Not available'],[`Total income ${FLY}`,f24?.[0]==null?'Not available':'£'+(f24[0]/1000).toFixed(1)+'m']])+`<p class="cap">Enrolments: ${a(SS)}. Income: ${a(SF)}.</p>`;
+const ms=metrics(id);
+h+=`<h2>Benchmark against the sector</h2>`+items(ms.map((x,i)=>{const d=x.val!=null&&x.sector!=null?x.val-x.sector:null;return{n:i+1,name:x.label,d:`Sector ${f1(x.sector)} (${x.year}). ${d==null?(x.caution||'No HESA figure.'):(d>=0?'+':'')+d.toFixed(1)+' points vs sector.'}`,v:f1(x.val)}}))+`<p class="cap">Sources: ${a(S6)}, ${a(SF)}, ${a(SS)}. Calculated from provider and sector totals for the year shown.</p>`;
+const nw=NEWS[id]||[],flag=ms.filter(x=>status(x,x.val)==='Pressure signal'),tags=[...new Set(nw.map(n=>n.tag).filter(t=>t&&TOP[t]))];
+const NM=window.NEWS_META||{};
+h+=`<h2>Recent news</h2>`+(nw.length?items(nw.map((n,i)=>({n:i+1,name:`<a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.t)}</a>`,d:`${esc(n.src)}, ${fmtD(n.d)}`})))+`<p class="cap">Headlines are gathered automatically from Google News search, not chosen by a person. An item is kept only if the university's name appears in the headline, so some stories are missed and some are off-topic (for example, about a person who works there). Links open the publisher's article.${NM.updated?' Last gathered '+fmtD(NM.updated)+'; coverage covers the '+NM.checked+' largest providers, and '+NM.withNews+' had matching headlines on the last run.':''}</p>`:`<p>No matching headlines found${NM.updated?' on the last run ('+fmtD(NM.updated)+')':''}. News is gathered automatically for the largest providers only, and a headline must contain the university's name to be kept. The metric-based topics below still apply.</p>`);
+h+=`<h2>Suggested BD discussion topics</h2>`+((tags.length||flag.length)?`<ol class="l">${tags.map(t=>`<li><b>${TOP[t][0]}</b> (from the news above): ${TOP[t][1]}</li>`).join('')}${flag.map(x=>`<li><b>${x.label}</b> (HESA, ${x.year}): ${x.angle}</li>`).join('')}</ol>`:'<p>No topic suggestions: no matching headlines and no pressure signals against the sector.</p>')+`<p class="cap">Rule-based suggestions: each headline is tagged by keyword theme and mapped to a standard offer, then combined with any HESA pressure signals. They are starting points for a conversation, not conclusions about the university.</p>`;
+const n0=Object.values(D.prov).filter(p=>p.s[SY[0]]&&p.s[SY[0]][0]>0).length,n1=Object.values(D.prov).filter(p=>p.s[SLY]&&p.s[SLY][0]>0).length;
+h+=callout('Read these shares with care',`HESA rounds student numbers to the nearest 5. The student record changed in 2022/23 under the Data Futures programme, so earlier years are not strictly comparable. More providers report each year (${n0} in ${SY[0]}, ${n1} in ${SLY}), which pushes every share down slightly without any real loss. Income is only available from ${FY[0]}. A provider that merged or changed its UKPRN can show a break.`);
+return h;}
+function screenView(){const ms=metrics(bd.sel);
+let h=`<h2>Prospect screener</h2><p>Figures are filled in from HESA for the selected provider and compared with the UK sector. Move a slider to test a what-if, or reset to the HESA value.</p>`;
+ms.forEach(x=>{if(x.val==null){h+=`<div><b>${x.label}</b>: Not available<p class="cap">${x.caution||'HESA has no figure for this provider.'}</p></div>`;return}
+const v=Math.round(x.val*10)/10;h+=`<div style="margin:18px 0"><div class="line"><b>${x.label}</b><span id="o-${x.id}">${v.toFixed(1)}%</span></div><input type="range" data-s="${x.id}" min="${Math.min(-50,Math.floor(x.val)-5)}" max="${Math.max(100,Math.ceil(x.val)+5)}" step="0.1" value="${v}" aria-label="${esc(x.label)}"><p class="cap">HESA value ${f1(x.val)}, sector ${f1(x.sector)} (${x.year}). Source: ${a(x.src)}.</p></div>`});
+h+=`<div class="row"><button class="sm" id="reset">Reset to HESA values</button></div><h2>Result</h2><div id="res"></div>`;
+h+=`<h2>Context from other public sources (added by hand, Dec 2026, does not update itself)</h2>`+facts([['UK providers reporting a surplus','60% in 2024/25, up from 58% (HESA)'],['English providers in deficit','35.8% in 2024-25, forecast 42.7% for 2025-26 (OfS)'],['UCAS applicants, 30 June deadline','+4.6% in 2026 (695,740 vs 665,070)']])+`<p class="cap"><a href="https://www.hesa.ac.uk/news/14-05-2026/he-provider-data-finance-release-2-202425" target="_blank" rel="noopener">HESA finance release</a>, <a href="https://www.officeforstudents.org.uk/news-blog-and-events/press-and-media/ofs-warns-against-persistent-over-optimism-as-analysis-finds-institutions-under-continued-financial-pressure/" target="_blank" rel="noopener">OfS report</a>, <a href="https://www.ucas.com/corporate/news-and-key-documents/news/record-number-of-uk-school-leavers-head-into-the-results-period-with-an-offer-of-a-university-or" target="_blank" rel="noopener">UCAS June deadline data</a>. Sector-wide figures, not provider-level.</p>`;
+h+=callout('What is data and what is judgement','Provider and sector figures are calculated from the HESA tables linked above. The thresholds that decide "pressure signal" (5 points on shares, 3 points on changes) and the suggested offers are judgement calls by the author, not published benchmarks. Entrant changes use HESA numbers rounded to 5, so small providers are left out.');
+return h;}
+function screenRes(){const ms=metrics(bd.sel);const rows=ms.map(x=>{const v=bd.edits[x.id]??x.val;return{x,v,st:status(x,v)}});const fl=rows.filter(r=>r.st==='Pressure signal'),known=rows.filter(r=>r.v!=null).length;
+$('#res').innerHTML=`<div class="score"><span class="big">${fl.length}</span><span>pressure signals out of ${known} with data</span></div>`+items(rows.map((r,i)=>({n:i+1,name:r.x.label,d:`${r.st}. Sector ${f1(r.x.sector)}`,v:f1(r.v)})))+`<h2>What to lead with</h2>`+(fl.length?`<ol class="l">${fl.map(r=>`<li><b>${r.x.label}</b>: ${r.x.angle}</li>`).join('')}</ol>`:'<p>No pressure signals against the sector on the figures available. This is a weaker opening for a turnaround pitch. Consider growth or positioning work instead.</p>');}
+function privateView(){return`<h2>Benchmarking private clients</h2><p>Universities publish standard returns, so one dataset covers the whole sector. Private companies do not, so the approach is to build the benchmark from several smaller sources, then compare a target with a peer group you choose.</p><ol class="l"><li>Define the peer group: sector, size band (turnover or headcount) and region. Keep it to 10 to 30 comparable companies.</li><li>Pull the filed accounts for each peer and extract revenue, margins, staff costs and cash. Small companies file less detail, so expect gaps.</li><li>Add market signals: insolvency trends in the sector, hiring activity and any published sector surveys.</li><li>Compute medians and quartiles per metric, then place the target against them. Show the range, not one average.</li><li>Turn gaps into offers: weak margin points to pricing or cost work, slow growth to go-to-market work, and so on.</li></ol>
+<h2>Public sources to start from</h2>${items([{name:'Companies House free accounts data',d:'Downloadable files of electronically filed accounts for UK companies. Basis for revenue, margin and balance-sheet comparisons where companies file them.'},{name:'Companies House API',d:'Live company profiles, filing history and officers, to build and refresh the peer list.'},{name:'Insolvency Service company insolvency statistics',d:'Monthly insolvency counts for England and Wales, a distress signal by period.'}])}<p class="cap"><a href="https://download.companieshouse.gov.uk/en_accountsdata.html" target="_blank" rel="noopener">Accounts data</a>, <a href="https://developer.company-information.service.gov.uk/" target="_blank" rel="noopener">API overview</a>, <a href="https://www.gov.uk/government/collections/company-insolvency-statistics-releases" target="_blank" rel="noopener">Insolvency statistics</a>.</p>`+callout('Limits to state up front','Small and micro companies can file abridged accounts, so margins and costs may be missing. Paid company databases and trade-body surveys fill gaps but cost money and carry their own definitions. A private-client benchmark needs the client\'s own data before it is client-ready. This view is a method outline, not a working calculator.');}
+function bdRender(){$('#app').innerHTML=bdView();if(bd.mode==='screen')screenRes();
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{bd.mode=b.dataset.mode;bdRender()});
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{bd.kind=b.dataset.kind;bdRender()});
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{bd.sel=b.dataset.pick;bd.edits={};bd.q='';bdRender();window.scrollTo(0,0)});
+const q=$('#q');if(q)q.oninput=()=>{bd.q=q.value;bdRender();const n=$('#q');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+document.querySelectorAll('[data-s]').forEach(r=>r.oninput=()=>{bd.edits[r.dataset.s]=+r.value;$('#o-'+r.dataset.s).textContent=(+r.value).toFixed(1)+'%';screenRes()});
+const rs=$('#reset');if(rs)rs.onclick=()=>{bd.edits={};bdRender()};}
+bdRender();
+$('#foot').innerHTML=`Data: <a href="https://www.hesa.ac.uk" target="_blank" rel="noopener">HESA</a> open data, CC BY 4.0, calculated from the tables linked in each view. Student data to ${SLY}, finance data to ${FLY}${D.built?', refreshed '+fmtD(D.built):''}. Nothing you enter here is saved or sent.`;
+})();
