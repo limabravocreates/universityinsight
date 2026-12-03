@@ -1,0 +1,31 @@
+name: Refresh HESA data
+on:
+  schedule:
+    - cron: '17 6 * * *'   # daily check; HESA publishes annually (students mid-Dec, finance in spring)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: refresh-data
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Download HESA files (plain, then real browser)
+        run: |
+          mkdir -p raw
+          python scripts/fetch_hesa.py || {
+            pip install playwright && python -m playwright install --with-deps chromium
+            python scripts/fetch_hesa.py --browser
+          }
+      - name: Build data.js
+        run: python scripts/build_data.py
+      - name: Commit if data changed
+        run: |
+          git config user.name "data-refresh"
+          git config user.email "data-refresh@users.noreply.github.com"
+          if git diff --quiet -I'"built":"[0-9-]*"' -- data.js; then echo "No data change"; git checkout -- data.js; exit 0; fi
+          git add data.js && git commit -m "Refresh HESA data" && git pull --rebase && git push
