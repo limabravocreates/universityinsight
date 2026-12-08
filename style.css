@@ -37,3 +37,6 @@ button.sel{background:var(--or);color:var(--navy);border-color:var(--or);font-we
 .fill{background:#9fb2c8}.fill.s{background:var(--or)}
 svg text{fill:#4a5a6e}svg text.pv{fill:#00264d;stroke:#fff}
 a{color:var(--navy)}footer{border-top:1px solid var(--line);padding-top:16px}
+
+.stack{display:flex;height:22px;margin:8px 0;background:#d9dee5}.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2);margin:6px 0 14px}.legend i{display:inline-block;width:10px;height:10px;margin-right:5px}
