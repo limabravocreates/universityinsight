@@ -1,7 +1,7 @@
 :root{--ink:#00264d;--ink2:#4a5a6e;--teal:#f7941d;--line:#d9dee5;--bg:#fff;--panel:#f2f2f2;--navy:#00264d;--or:#f7941d}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:32px 20px 64px}
-h1,h2{font-family:"Hanken Grotesk",system-ui,sans-serif;font-weight:700}h1{font-size:34px;line-height:1.15;margin:0 0 8px}h2{font-size:22px;line-height:1.25;margin:6px 0 12px}
+h1,h2{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-weight:700}h1{font-size:34px;line-height:1.15;margin:0 0 8px}h2{font-size:22px;line-height:1.25;margin:6px 0 12px}
 .muted,.cap{color:var(--ink2)}.cap{font-size:13px;margin:8px 0}
 nav{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:24px 0;overflow-x:auto}
 nav a{padding:10px 0;color:var(--ink2);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}nav a.on{color:var(--ink);border-color:var(--ink)}
@@ -17,7 +17,7 @@ label{display:block;margin-top:12px;color:var(--ink2)}
 .item .d{color:var(--ink2);font-size:14px}
 .facts{margin:12px 0}.facts div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.facts span:first-child{color:var(--ink2)}
 .callout{background:var(--panel);padding:16px;border-radius:8px;margin:20px 0}.callout b{display:block;margin-bottom:4px}
-.big{font:700 36px "Hanken Grotesk",sans-serif;color:var(--or)}.score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.big{font:700 36px "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--or)}.score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}.fill{height:100%;background:#b9ccc6}.fill.s{background:var(--teal)}
 .line{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.quote{color:var(--ink2);font-size:14px;margin:6px 0 0;border-left:2px solid var(--line);padding-left:10px}
 ol.l{padding-left:22px}ol.l li{margin:10px 0}
