@@ -41,3 +41,4 @@ a{color:var(--navy)}footer{border-top:1px solid var(--line);padding-top:16px}
 .stack{display:flex;height:22px;margin:8px 0;background:#d9dee5}.stack i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2);margin:6px 0 14px}.legend i{display:inline-block;width:10px;height:10px;margin-right:5px}
 .kpi em{display:block;font-style:normal;font-size:13px;color:#f7941d;margin-top:2px}.item .d b{color:var(--ink)}
+.crux{background:var(--navy);color:#fff;border-left:5px solid var(--or);padding:16px 18px;margin:14px 0}.crux b{display:block;font-size:40px;line-height:1.05}.crux span{display:block;margin-top:6px;color:#cfd8e3}.crux em{display:block;font-style:normal;color:var(--or);margin-top:4px;font-size:14px}
