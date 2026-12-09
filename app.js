@@ -257,4 +257,5 @@ document.querySelectorAll('[data-s]').forEach(r=>r.oninput=()=>{bd.edits[r.datas
 const rs=$('#reset');if(rs)rs.onclick=()=>{bd.edits={};bdRender()};}
 bdRender();
 $('#foot').innerHTML=`Data: <a href="https://www.hesa.ac.uk" target="_blank" rel="noopener">HESA</a> open data, CC BY 4.0, calculated from the tables linked in each view. Student data to ${SLY}, finance data to ${FLY}${D.built?', refreshed '+fmtD(D.built):''}. Nothing you enter here is saved or sent.`;
+if(window.STATUS){const L={current:'Up to date',stale:'Update available, refresh pending',overdue:'Expected release not seen yet',unchecked:'Could not be checked',manual:'Refreshed by hand'};$('#foot').innerHTML+=`<details class="fr"><summary>Data freshness, checked ${STATUS.checked.replace('T',' ').replace('Z',' UTC')}</summary><ul>`+STATUS.sources.filter(x=>!x.id.startsWith('job_')).map(x=>`<li><b>${x.name}</b>: ${L[x.state]||x.state}. ${x.have?'In use: '+x.have+'. ':''}${x.note||''}</li>`).join('')+`</ul></details>`}
 })();
