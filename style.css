@@ -68,3 +68,4 @@ i.pro{background:#f7941d}i.sec{background:#00264d}.dbn{display:flex;flex-wrap:wr
 .sv{display:flex;gap:18px;margin:6px 0 0;font-size:16px}.sv b{font-size:18px}
 
 header.top a.hl{color:#fff;margin-left:auto;font-size:14px;border-bottom:2px solid var(--or);text-decoration:none}
+.sw{margin:10px 0 16px;padding:9px 12px;border-left:4px solid var(--or);background:#fff7ec;font-size:15px;line-height:1.45}.sw b{color:var(--navy)}
