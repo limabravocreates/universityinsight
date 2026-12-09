@@ -163,6 +163,13 @@ def intl(t):
 def main():
     S, N = students()
     F = finance1()
+    # HESA now adds a part-year of English-only finance data to the same file (see README, 8 Dec 2026
+    # release). Mixing it with the UK-wide years would make the latest year look like a collapse,
+    # so drop a final year that has far fewer providers than the year before it.
+    fy = sorted(F)
+    if len(fy) > 1 and len(F[fy[-1]]) < 0.6 * len(F[fy[-2]]):
+        print(f'NOTE: dropping partial finance year {fy[-1]} ({len(F[fy[-1]])} providers, previous year {len(F[fy[-2]])}).', file=sys.stderr)
+        del F[fy[-1]]
     T = finance6()
     prov, sector = {}, {'s': {}, 'f': {}}
     sk = ['tot', 'uk', 'eu', 'neu', 'et', 'en', 'pe']
