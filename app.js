@@ -70,12 +70,14 @@ capital:['Estates and capital programmes','Offer a business-case review for new 
 enterprise:['Enterprise and regional growth','Offer an engagement and enterprise review: which regional and industry links create income and student opportunities.'],
 engage:['Public and community engagement','Offer an impact framework for engagement work, so it can be shown to funders and regulators.'],
 heritage:['Institutional reputation and community','Offer a stakeholder perception study, covering communities, alumni and partners.']};
-const bd={mode:'share',sel:(prov.find(p=>p.n.includes('University of Manchester'))||prov[0]).id,q:'',kind:'enrol',edits:{}};
+const bd={mode:'lead',ind:(location.hash==='#ucas'?'ucas':'visa'),sel:(prov.find(p=>p.n.includes('University of Manchester'))||prov[0]).id,q:'',kind:'enrol',edits:{}};
+function leadView(){const V=window.INDV;if(!V||!window.IND)return'<p>Leading indicator data is not available right now.</p>';return`<p class="lead">Sector level: national signals that come before the university results below. Choose a university next to see how it sits against them.</p>`+btns([['visa','Visa demand (Home Office)'],['ucas','UCAS applicants']],bd.ind,'ind')+(bd.ind==='ucas'?V.ucas():V.visa())+`<div class="row"><button class="dark" data-mode="share">Now see a university: market share, benchmarks and news</button></div><p class="cap">Data built ${V.built()}. Visa data refreshes monthly from GOV.UK, UCAS data when UCAS publishes. Figures are descriptive early signals, not forecasts.</p>`}
 function bdView(){
 const p=D.prov[bd.sel];
 const m=bd.q.trim().length>1?prov.filter(x=>x.n.toLowerCase().includes(bd.q.trim().toLowerCase())).slice(0,6):prov.slice(0,6);
-let h=`<h2 class="hb">Higher education benchmarker</h2>`+
-btns([['share','Market share, benchmarks and news'],['screen','Prospect screener']],bd.mode,'mode');
+let h=`<h2 class="hb">Higher education insight</h2>`+
+btns([['lead','Leading indicators'],['share','Market share, benchmarks and news'],['screen','Prospect screener']],bd.mode,'mode');
+if(bd.mode==='lead')return h+leadView();
 h+=`<h2>Provider: ${esc(p.n)}</h2><label>Search providers<input type="text" id="q" value="${esc(bd.q)}" placeholder="e.g. Leeds, Open University, Warwick"></label>
 <div class="row">${m.map(x=>`<button class="sm ${x.id===bd.sel?'dark':''}" data-pick="${x.id}">${esc(x.n)}</button>`).join('')}</div>
 <p class="cap">${bd.q.trim().length>1?m.length+' match'+(m.length===1?'':'es')+' shown':'Showing the six largest by '+SLY+' enrolments. Type to search all 300 or so providers.'}</p>`;
@@ -207,6 +209,7 @@ $('#res').innerHTML=`<div class="score"><span class="big">${fl.length}</span><sp
 function bdRender(){$('#app').innerHTML=bdView();if(bd.mode==='share')liveNews(bd.sel);if(bd.mode==='screen')screenRes();
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{bd.mode=b.dataset.mode;bdRender()});
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{bd.kind=b.dataset.kind;bdRender()});
+document.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{bd.ind=b.dataset.ind;bdRender()});
 document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{bd.sel=b.dataset.pick;bd.edits={};bd.q='';bdRender();window.scrollTo(0,0)});
 const q=$('#q');if(q)q.oninput=()=>{bd.q=q.value;bdRender();const n=$('#q');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
 document.querySelectorAll('[data-s]').forEach(r=>r.oninput=()=>{bd.edits[r.dataset.s]=+r.value;$('#o-'+r.dataset.s).textContent=(+r.value).toFixed(1)+'%';screenRes()});
