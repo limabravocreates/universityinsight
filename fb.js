@@ -1,7 +1,7 @@
 (function(){
 var KEY='1a095ae7-0166-443c-9042-d09952a95a33',URL_='https://api.web3forms.com/submit',type='';
 function g(id){return document.getElementById(id)}
-function ctx(){var o={view:'',provider:''};try{o.view={lead:'Sector view',share:'University view',screen:'Prospect screener'}[bd.mode]||bd.mode;if(bd.mode!=='lead')o.provider=D.prov[bd.sel].n}catch(e){}return o}
+function ctx(){var c=window.UICTX||{};return{view:c.view||'',provider:c.provider||''}}
 var b=document.createElement('button');b.id='fbb';b.type='button';b.textContent='Feedback';b.setAttribute('aria-haspopup','dialog');document.body.appendChild(b);
 var ov=document.createElement('div');ov.id='fbo';document.body.appendChild(ov);
 var p=document.createElement('div');p.id='fbp';p.setAttribute('role','dialog');p.setAttribute('aria-label','Send feedback');document.body.appendChild(p);
