@@ -1,0 +1,63 @@
+"""Pick the lead sector issue of the day from Wonkhe's public RSS feed.
+
+Output: issue.js = window.ISSUE = {updated, source, lead:{t,u,d,desc,theme}, also:[{t,u,d}]}
+Selection is rule-based: keyword themes weighted by how much they matter to a university
+business-development conversation, plus a recency bonus. It is not an editorial judgement.
+If the feed cannot be read, issue.js is left as it was.
+"""
+import json, re, sys, urllib.request, xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FEED = 'https://wonkhe.com/feed'
+THEMES = [
+    ('finance', 6, r'provider exit|market exit|insolven|bankrupt|financial (?:sustainab|health|risk|position|stress)|deficit|redundanc|cuts?\b|job losses|at risk|going bust|restructur|cash'),
+    ('intl', 6, r'international (?:student|recruit|fee|market|income)|overseas|visa|immigration|graduate route|levy|dependants|cas allocation'),
+    ('fees', 5, r'tuition fee|fee cap|fee rise|fee increase|maintenance (?:loan|grant)|student loan|spending review|funding (?:settlement|cut|gap|model)|per[- ]student'),
+    ('research', 3, r'research funding|ukri|\bref\b|research england|quality-related|\bqr\b'),
+    ('workforce', 3, r'\bucu\b|strike|industrial action|pay (?:offer|deal|award)|pensions?|\busS\b|staff costs'),
+    ('regulation', 2, r'\bofs\b|office for students|regulat|nao\b|national audit|dfe|department for education|white paper|post-16'),
+]
+STOP = re.compile(r'\b(podcast|jobs? of the week|events?|webinar|newsletter|sponsored)\b', re.I)
+
+def get():
+    req = urllib.request.Request(FEED, headers={'User-Agent': 'UniversityInsight/1.0 (news-refresh; public feed)'})
+    return urllib.request.urlopen(req, timeout=30).read()
+
+def main():
+    try:
+        root = ET.fromstring(get())
+    except Exception as e:
+        print('Feed not readable, leaving issue.js as it was:', e); return 0
+    now = datetime.now(timezone.utc)
+    items = []
+    for it in root.iter('item'):
+        t = (it.findtext('title') or '').strip(); u = (it.findtext('link') or '').strip()
+        desc = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', it.findtext('description') or '')).strip()
+        try: d = parsedate_to_datetime(it.findtext('pubDate')).astimezone(timezone.utc)
+        except Exception: continue
+        if not t or not u.startswith('https://wonkhe.com/') or STOP.search(t): continue
+        text = t + ' ' + desc
+        best, theme = 0, None
+        for name, w, rx in THEMES:
+            n = len(re.findall(rx, text, re.I))
+            if n and w * min(n, 2) > best: best, theme = w * min(n, 2), name
+        age = (now - d).total_seconds() / 3600
+        items.append({'t': t, 'u': u, 'd': d.strftime('%Y-%m-%d'), 'desc': desc, 'theme': theme, 'score': best + (3 if age <= 36 else 1 if age <= 72 else 0), 'age': age})
+    if len(items) < 5:
+        print('Too few items, leaving issue.js as it was'); return 0
+    pool = [i for i in items if i['age'] <= 72] or items[:5]
+    pool.sort(key=lambda i: (-i['score'], i['age']))
+    lead = pool[0]
+    also = [i for i in pool[1:] if i['theme']][:2]
+    out = {'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'source': 'https://wonkhe.com/',
+           'lead': {k: lead[k] for k in ('t', 'u', 'd', 'desc', 'theme')},
+           'also': [{k: i[k] for k in ('t', 'u', 'd')} for i in also]}
+    (ROOT / 'issue.js').write_text('window.ISSUE = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    print('Lead:', lead['t'], '|', lead['theme'], lead['score'])
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())
