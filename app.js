@@ -72,7 +72,7 @@ engage:['Public and community engagement','Offer an impact framework for engagem
 heritage:['Institutional reputation and community','Offer a stakeholder perception study, covering communities, alumni and partners.']};
 const bd={mode:'lead',ind:(location.hash==='#ucas'?'ucas':'visa'),sel:(prov.find(p=>p.n.includes('University of Manchester'))||prov[0]).id,q:'',kind:'enrol',edits:{}};
 function contents(){const a=(id,t,d)=>`<li><a href="#${id}">${t}</a> ${d}</li>`;return`<div class="toc"><b>On this page</b><ul>`+a('sec-news','Issue of the day','the lead sector story from Wonkhe')+a('sec-numbers','The sector in numbers','enrolments, international share, surplus and deficits')+a('sec-ind','Leading indicators','what is coming before the HESA results are updated')+(bd.ind==='ucas'?'':a('sec-refusals','Study visa refusals by country','Home Office grants and refusals'))+`</ul><b>Other views</b><ul><li><a href="#" data-mode="share">2 University view</a> pick a provider: market share, income, costs and news</li><li><a href="#" data-mode="screen">3 Prospect screener</a> pressure signals for a provider</li></ul></div>`}
-function sectorSoWhat(){const sec=D.sector,a=sec.s[SLY],b=sec.s[SLP],f=sec.f[FLY],c=chg(a[0],b[0]),nu=100-pct(a[1],a[0]),mg=pct(f[4],f[0]),df=f[7]?Math.round(f[6]/f[7]*100):null;return`${f1(nu)} of students have a non-UK permanent address, so international demand carries a large part of sector income. With a sector surplus margin of ${f1(mg)}${df!=null?` and ${df}% of providers in deficit`:''}, there is little room to absorb a fall in international recruitment. Enrolments ${c>=0?'rose':'fell'} ${Math.abs(c).toFixed(1)}% on ${SLP}.`}
+function sectorSoWhat(){const sec=D.sector,a=sec.s[SLY],f=sec.f[FLY],nu=100-pct(a[1],a[0]),df=f[7]?Math.round(f[6]/f[7]*100):null;return`${f1(nu)} of students have a non-UK permanent address; ${df}% of providers run deficits.`}
 function leadView(){const V=window.INDV;if(!V||!window.IND)return'<p>Leading indicator data is not available right now.</p>';return contents()+`<div id="sec-news">`+issueBlock(null,null)+`</div><div id="sec-numbers">`+sectorBackdrop().replace('The sector the university is being compared with','The sector in numbers').replace('</h2>','</h2>'+SW(sectorSoWhat()))+`</div><div id="sec-ind"><div class="kick">Leading indicators</div><h2>What is coming before the HESA results are updated</h2><p class="cap">Leading indicators show what is coming before the HESA results are updated. HESA results are published once a year. The Home Office and UCAS figures below arrive monthly or at each UCAS release, so they give an earlier read on international students and on demand for places.</p></div>`+btns([['visa','Visa demand (Home Office)'],['ucas','UCAS applicants']],bd.ind,'ind')+(bd.ind==='ucas'?V.ucas():V.visa())+`<div class="row"><button class="dark" data-mode="share">Next: choose a university and see market share, benchmarks and news</button></div><p class="cap">Data built ${V.built()}. Visa data refreshes monthly from GOV.UK, UCAS data when UCAS publishes. Figures are descriptive early signals, not forecasts.</p>`}
 function bdView(){
 const p=D.prov[bd.sel];
@@ -130,26 +130,26 @@ let kick='The crux';
 if(m){txt=T(m,exp);const c=ch.includes(m.id);big=c?sgn(m.val):pc(m.val);lab=m.label;sub=`Sector: ${c?sgn(m.sector):pc(m.sector)} (${m.year})`;if(!exp)kick='The strength'}
 else{const su=ms.find(x=>x.id==='sur'),it=ms.find(x=>x.id==='intl');if(su&&su.val!=null&&su.sector!=null){txt=`${nm} is close to the sector on finances and international fee dependence, so no single exposure stands out. Surplus margin is ${pc(su.val)} of income against ${pc(su.sector)} for the sector${it&&it.val!=null?`, and international fees are ${pc(it.val)} of income (sector ${pc(it.sector)})`:''}.`;big=pc(su.val);lab=su.label;sub=`Sector: ${pc(su.sector)} (${su.year})`}else{txt=`${nm} has too little finance data in HESA for a clear read on margin or fee dependence.`;big='n/a';lab='Finance data';sub=''}}
 return`<section class="answer"><div class="kick">${kick}</div><h2 class="hl">${txt}</h2><div class="crux"><b>${big}</b><span>${esc(lab)}</span><em>${sub}</em></div>${m&&shareLine?`<p class="cap">${shareLine}</p>`:''}</section>`;}
-function costSoWhat(nm,sI,sS,tI,tS){if(sI==null||sS==null)return`there is too little cost data to judge ${nm}.`;const d=sI-sS,t=tI!=null&&tS!=null?tI-tS:null;
-if(d>3)return`Staff costs take ${d.toFixed(1)} points more of ${nm}'s income than the sector average. Workforce cost and efficiency is the lever to discuss. Pension accounting can inflate a single year.`;
-if(d<-3)return`Staff costs take ${Math.abs(d).toFixed(1)} points less of ${nm}'s income than the sector average, so staffing is not the pressure point. Check other operating costs.`;
-return`Staff costs are close to the sector average for ${nm}${t!=null&&t>3?', but total spending is higher against income, so look at non-staff costs':''}. Cost structure does not set it apart.`}
+function costSoWhat(nm,sI,sS,tI,tS){if(sI==null||sS==null)return`Too little cost data to judge this provider.`;const d=sI-sS;
+if(d>3)return`Staff costs take ${d.toFixed(1)} points more of income than the sector average.`;
+if(d<-3)return`Staff costs take ${Math.abs(d).toFixed(1)} points less of income than the sector average.`;
+return`Staff costs match the sector average, so cost structure does not set it apart.`}
 function costBlock(id,bar,leg){const C=window.COST,p=C&&C.prov&&C.prov[id];if(!p||!(p[5]>0))return'';const nm=D.prov[id].n,S=C.sector,nmx=['Staff costs','Other operating expenses','Depreciation','Interest and finance costs','Restructuring'];
 const mk=v=>nmx.map((n,i)=>[n,Math.max(v[i]||0,0)/v[5]*100]);
 const sh=(a,b)=>b>0?a/b*100:null,pc=v=>v==null?'Not available':v.toFixed(1)+'%',pts=(a,b)=>a==null||b==null?'':(a-b>=0?'+':'')+(a-b).toFixed(1)+' points';
 const sI=sh(p[0],p[6]),sS=sh(S[0],S[6]),tI=sh(p[5],p[6]),tS=sh(S[5],S[6]);
 return SW(costSoWhat(nm,sI,sS,tI,tS))+`<p class="cap" style="margin-top:22px">Where the money goes, ${C.year}. Shares of total spending.</p><div class="blab">${nm}</div>${bar(mk(p))}${leg(mk(p))}<div class="blab">Sector average</div>${bar(mk(S))}${leg(mk(S))}`+facts([[`Staff costs, share of income`,pc(sI)+' (sector '+pc(sS)+')'+(sI!=null&&sS!=null?', '+pts(sI,sS)+' vs sector':'')],[`Total spending, share of income`,pc(tI)+' (sector '+pc(tS)+')'+(tI!=null&&tS!=null?', '+pts(tI,tS)+' vs sector':'')]])+`<p class="cap">Source: ${a(SF)}, expenditure lines, ${C.year}. Staff costs include non-cash pension accounting adjustments, which can move a single year. Spending above 100% of income means a deficit before gains and losses.</p>`}
-function marginSoWhat(nm,pm,sm,m0,y0){if(pm==null||sm==null)return`there is too little finance data to judge ${nm}'s margin.`;const gap=pm-sm,t=m0!=null?pm-m0:null,tr=t==null?'':t>=0?` Margin is up ${t.toFixed(1)} points since ${y0}.`:` Margin is down ${Math.abs(t).toFixed(1)} points since ${y0}.`;
-if(pm<0)return`${nm} ran a deficit of ${Math.abs(pm).toFixed(1)}% of income, against a sector margin of ${sm.toFixed(1)}%.${tr} A recovery and income plan is the natural opening.`;
-if(gap<-3)return`${nm} makes ${Math.abs(gap).toFixed(1)} points less margin than the sector.${tr} Thin headroom means cost and income choices matter more here.`;
-if(gap>3)return`${nm} makes ${gap.toFixed(1)} points more margin than the sector.${tr} It has headroom to invest, so growth and positioning work is a better opening than turnaround.`;
-return`${nm} is close to the sector margin (${pm.toFixed(1)}% against ${sm.toFixed(1)}%).${tr} Margin alone does not set it apart.`}
+function marginSoWhat(nm,pm,sm,m0,y0){if(pm==null||sm==null)return`Too little finance data to judge margin.`;const gap=pm-sm;
+if(pm<0)return`Running a deficit of ${Math.abs(pm).toFixed(1)}% of income, against a sector margin of ${sm.toFixed(1)}%.`;
+if(gap<-3)return`Margin is ${Math.abs(gap).toFixed(1)} points below the sector, leaving thin headroom.`;
+if(gap>3)return`Margin is ${gap.toFixed(1)} points above the sector, leaving headroom to invest.`;
+return`Margin is close to the sector: ${pm.toFixed(1)}% against ${sm.toFixed(1)}%.`}
 function mixSoWhat(nm,mp,ms2){const I=mp[1][1]-ms2[1][1],H=mp[0][1]-ms2[0][1],R=mp[2][1]-ms2[2][1];
-if(I>5)return`International fees are ${mp[1][1].toFixed(1)}% of ${nm}'s income, ${I.toFixed(1)} points above the sector. A fall in overseas recruitment would hit it harder than most.`;
-if(I<-5)return`International fees are only ${mp[1][1].toFixed(1)}% of ${nm}'s income, ${Math.abs(I).toFixed(1)} points below the sector. It is less exposed to overseas shocks, and more tied to home recruitment.`;
-if(R>5)return`Research grants and contracts make up ${mp[2][1].toFixed(1)}% of ${nm}'s income, ${R.toFixed(1)} points above the sector. Research funding is a key lever and a key risk.`;
-if(H>8)return`Home tuition is the largest part of ${nm}'s income, ${H.toFixed(1)} points above the sector. It depends on UK recruitment and fee policy.`;
-return`${nm}'s income mix is close to the sector average, so no single income line stands out as a concentration risk.`}
+if(I>5)return`International fees are ${mp[1][1].toFixed(1)}% of income, ${I.toFixed(1)} points above the sector.`;
+if(I<-5)return`International fees are only ${mp[1][1].toFixed(1)}% of income, ${Math.abs(I).toFixed(1)} points below the sector.`;
+if(R>5)return`Research grants make up ${mp[2][1].toFixed(1)}% of income, ${R.toFixed(1)} points above the sector.`;
+if(H>8)return`Home tuition is ${H.toFixed(1)} points above the sector: heavy reliance on UK recruitment.`;
+return`Income mix is close to the sector, with no single line standing out.`}
 function marginView(id){const p=D.prov[id],sec=D.sector,yrs=FY.filter(y=>p.f[y]&&p.f[y][0]>0);
 if(!yrs.length)return`<div class="kick">Supporting point 4</div><h2>Margin and revenue</h2><div class="callout"><b>No finance data</b>HESA has no finance figures for this provider.</div>`;
 const mg=yrs.map(y=>({y,v:pct(p.f[y][4],p.f[y][0])})),ly=yrs[yrs.length-1],f=p.f[ly],sf=sec.f[ly],y0=yrs.includes('2019/20')?'2019/20':yrs[0];
@@ -166,22 +166,22 @@ h+=SW(mixSoWhat(p.n,mp,ms2))+`<p class="cap" style="margin-top:16px">Where the i
 return h;}
 const sg0=n=>n==null?'n/a':(n>=0?'+':'')+n.toFixed(1)+'%';
 const SW=t=>`<p class="sw"><b>So what:</b> ${t}</p>`;
-function shareSoWhat(k,nm,dp,gp,gs){if(dp==null)return`there is no 2019/20 figure to compare ${nm} with, so no share trend can be read.`;
-const up=dp>.005,dn=dp<-.005;
-if(k==='enrol')return up?`${nm} takes a bigger share of UK student enrolments than in 2019/20. Recruitment is a strength, so the conversation is how to protect and build on it.`:dn?`${nm} has lost ground to the sector on student numbers since 2019/20. Recruitment and course proposition are the natural place to start.`:`${nm} holds the same share of UK enrolments as in 2019/20. Growth has to come from somewhere other than the sector tide.`;
-if(k==='nonuk')return up?`${nm} wins a growing share of non-UK students. This is an upside. It also ties its income more closely to visa policy and overseas demand.`:dn?`${nm} is losing share of non-UK students. An international recruitment diagnostic is the natural opening.`:`${nm} holds a steady share of non-UK students, so overseas performance tracks the sector.`;
-return up?`${nm} takes a growing share of sector income, so it is out-earning the sector. Check in the income mix whether the growth is from fees or from broader sources.`:dn?`${nm} earns a shrinking share of sector income, which leaves less room to invest. Income growth is the question to open with.`:`${nm} holds a steady share of sector income, so it is neither pulling ahead nor falling behind.`}
+function shareSoWhat(k,nm,dp,gp,gs){if(dp==null)return`No 2019/20 figure to compare, so no share trend.`;
+const what=k==='enrol'?'UK enrolments':k==='nonuk'?'non-UK students':'sector income';
+if(dp>.005)return`Share of ${what} is up ${dp.toFixed(2)} points since 2019/20.`;
+if(dp<-.005)return`Share of ${what} is down ${Math.abs(dp).toFixed(2)} points since 2019/20.`;
+return`Share of ${what} is unchanged since 2019/20.`}
 function sizeSoWhat(nm,re,ri){const g=t=>{const m=t&&String(t).match(/(\d+)\/(\d+)/);return m?(+m[1])/(+m[2]):null},e=g(re),i=g(ri);
-if(e==null&&i==null)return`there is too little data to place ${nm} by size.`;const x=e!=null?e:i,sz=x<=.15?'one of the largest providers':x<=.5?'a mid-sized to large provider':'a smaller provider';
-return`${nm} is ${sz}${e!=null&&i!=null&&Math.abs(e-i)>.25?', and its income rank differs a lot from its student rank, so check what drives the gap':''}. ${x<=.15?'Scale gives it more room to absorb a shock, but also more exposure in absolute terms.':x<=.5?'It has some scale but limited room for error.':'A smaller provider has less scale to absorb a shock, so margins can swing widely.'}`}
+if(e==null&&i==null)return`Too little data to place this provider by size.`;const x=e!=null?e:i,sz=x<=.15?'One of the largest providers':x<=.5?'A mid-sized to large provider':'A smaller provider';
+return`${sz} by ${e!=null?'student numbers':'income'}${e!=null&&i!=null&&Math.abs(e-i)>.25?', with a very different income rank':''}.`}
 function benchSoWhat(x,nm,d){const st=status(x,x.val),ab=Math.abs(d).toFixed(1),dir=d>0?'above':'below';
-if(st==='Pressure signal')return`${nm} is ${ab} points ${dir} the sector, beyond the ${x.band} point threshold. ${WHY[x.id]}`;
-if(st==='Ahead of sector')return`${nm} is ${ab} points ${dir} the sector, which is better than most. A strength to build on.`;
-return`${nm} is ${ab} points ${dir} the sector, inside the ${x.band} point threshold. This measure does not set ${nm} apart.`}
-function newsSoWhat(nm,nw,tags,flag){if(!nw.length)return`there is no recent headline about ${nm}, so there is no news hook. Open with the HESA figures above instead.`;
+if(st==='Pressure signal')return`${ab} points ${dir} the sector, beyond the ${x.band} point threshold.`;
+if(st==='Ahead of sector')return`${ab} points ${dir} the sector, better than most. A strength.`;
+return`${ab} points ${dir} the sector, inside the ${x.band} point threshold.`}
+function newsSoWhat(nm,nw,tags,flag){if(!nw.length)return`No recent headlines, so open with the HESA figures.`;
 const th=tags.slice(0,2).map(t=>TOP[t][0].toLowerCase());
-if(th.length)return`the headlines about ${nm} cluster on ${th.join(' and ')}. This gives a timely reason to raise ${th.length>1?'those topics':'that topic'}${flag.length?', and the HESA pressure signals back it up':''}.`;
-return`there are ${nw.length} recent headline${nw.length===1?'':'s'} about ${nm}, but none match a pitch theme. Treat them as background only.`}
+if(th.length)return`News clusters on ${th.join(' and ')}: a timely hook.`;
+return`${nw.length} recent headline${nw.length===1?'':'s'}, none matching a pitch theme: background only.`}
 function shareView(){const id=bd.sel,p=D.prov[id],sec=D.sector,k=bd.kind,data=series(id,k),have=data.filter(d=>d.v!=null);
 const ms=metrics(id);
 const nw=allNews(id),flag=ms.filter(x=>status(x,x.val)==='Pressure signal'),tags=[...new Set(nw.map(n=>n.tag).filter(t=>t&&TOP[t]))];
