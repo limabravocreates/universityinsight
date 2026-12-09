@@ -63,10 +63,35 @@ def core(name):
     return n
 
 
+EXTRA_ALIASES = {}  # acronyms such as MMU are left out: they match other institutions worldwide
+
+
+def aliases(name):
+    """The name as written in HESA, plus the short forms headlines use ('Manchester Met', 'MMU')."""
+    c = core(name)
+    out = [c]
+    if c.endswith(' University') and not c.startswith('University of'):
+        b = c[:-len(' University')]
+        if len(b.split()) >= 2:
+            out.append(b)
+            if 'Metropolitan' in b:
+                out.append(b.replace('Metropolitan', 'Met'))
+    out += EXTRA_ALIASES.get(c, [])
+    return out
+
+
 def name_in_title(nm, title):
+    return any(name_in_title1(a, title) for a in (nm if isinstance(nm, list) else [nm]))
+
+
+def name_in_title1(nm, title):
     """True if nm appears in the title and is not the tail of a longer proper name
     (e.g. 'Open University' inside 'Allama Iqbal Open University')."""
     for m in re.finditer(re.escape(nm), title):
+        if title[m.end():m.end() + 1].isalnum():
+            continue  # 'London Met' inside 'London Metropolitan'
+        if re.match(r'\s+(Police|Area|Line)\b', title[m.end():]):
+            continue  # 'London Metropolitan Police' is not the university
         before = re.sub(r'(?i)\bthe\s*$', '', title[:m.start()]).rstrip(' ')
         if not before:
             return True
@@ -80,10 +105,11 @@ def name_in_title(nm, title):
 
 
 def fetch(name):
-    items = fetch_q(name, f'"{core(name)}" when:{MAX_AGE}d')
+    q = '(' + ' OR '.join('"%s"' % a for a in aliases(name)) + ')'
+    items = fetch_q(name, f'{q} when:{MAX_AGE}d')
     if not items:
         time.sleep(DELAY)
-        items = fetch_q(name, f'"{core(name)}" UK university news when:{MAX_AGE}d')
+        items = fetch_q(name, f'{q} UK university news when:{MAX_AGE}d')
     return items
 
 
@@ -106,7 +132,7 @@ def fetch_q(name, q):
         src = (src_el.text if src_el is not None else '') or ''
         if src and title.endswith(' - ' + src):
             title = title[: -len(src) - 3]
-        if not name_in_title(core(name), title):
+        if not name_in_title(aliases(name), title):
             continue  # relevance filter: provider name must be in the headline, as that university
         try:
             d = parsedate_to_datetime(it.findtext('pubDate')).astimezone(datetime.timezone.utc)
