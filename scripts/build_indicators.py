@@ -88,6 +88,51 @@ def build_visa():
     raise RuntimeError("no ODS table found")
 
 
+def build_outcomes(prev):
+    """Study visa outcomes by nationality from the quarterly Immigration system statistics (Vis_D02 dataset).
+    Skips the 30 MB download when the dataset file is unchanged. Needs openpyxl (installed in the workflow)."""
+    import collections
+    page = json.loads(get(GOV + "/api/content/government/statistical-data-sets/immigration-system-statistics-data-tables"))
+    body = page.get("details", {}).get("body", "")
+    m = re.search(r'href="(https://assets\.publishing\.service\.gov\.uk/media/[^"]+/entry-clearance-visa-outcomes-datasets-[^"]+\.xlsx)"', body)
+    if not m:
+        raise RuntimeError("no outcomes dataset link")
+    url = m.group(1)
+    if prev and prev.get("file") == url:
+        return prev
+    import openpyxl, tempfile, os
+    tmp = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False)
+    tmp.write(get(url, binary=True)); tmp.close()
+    try:
+        ws = openpyxl.load_workbook(tmp.name, read_only=True)["Data_Vis_D02"]
+        rows = []
+        for i, r in enumerate(ws.iter_rows(values_only=True)):
+            if i >= 4 and r[5] == "Sponsored study" and r[7] == "Main Applicant" and r[8] in ("Issued", "Refused"):
+                rows.append((r[1], r[2], r[8], int(r[9] or 0)))
+    finally:
+        os.unlink(tmp.name)
+    qs = sorted({r[0] for r in rows}, key=lambda q: (int(q[:4]), q[-1]))
+    cur, old = qs[-4:], qs[-8:-4]
+    agg = collections.defaultdict(lambda: {"i": 0, "r": 0, "pi": 0, "pr": 0})
+    trend = collections.defaultdict(lambda: {"i": 0, "r": 0})
+    for q, n, o, v in rows:
+        k = "i" if o == "Issued" else "r"
+        if q in cur:
+            agg[n][k] += v
+        elif q in old:
+            agg[n]["p" + k] += v
+        if q in qs[-8:]:
+            trend[q][k] += v
+    out_rows = [{"n": n, "iss": a["i"], "ref": a["r"], "piss": a["pi"], "pref": a["pr"]} for n, a in agg.items() if a["i"] + a["r"] >= 200]
+    out_rows.sort(key=lambda x: -(x["iss"] + x["ref"]))
+    tot = {k: sum(a[k] for a in agg.values()) for k in ("i", "r", "pi", "pr")}
+    return {"file": url, "page": GOV + "/government/statistical-data-sets/immigration-system-statistics-data-tables",
+            "published": (page.get("first_published_at") or "")[:10], "updated": (page.get("public_updated_at") or "")[:10],
+            "qs": cur, "prior_qs": old, "rows": out_rows,
+            "total": {"iss": tot["i"], "ref": tot["r"], "piss": tot["pi"], "pref": tot["pr"]},
+            "trend": [{"q": q, "iss": trend[q]["i"], "ref": trend[q]["r"]} for q in qs[-8:]]}
+
+
 def ucas_release(cycle, slug):
     base = "https://www.ucas.com/data-and-analysis/undergraduate-statistics-and-reports/ucas-undergraduate-releases/applicant-releases-for-%s-cycle/%s" % (cycle, slug)
     html = get(base)
@@ -153,7 +198,7 @@ def main():
         if m:
             prev = json.loads(m.group(1))
     new = dict(prev)
-    for key, fn in (("visa", build_visa), ("ucas", build_ucas)):
+    for key, fn in (("visa", build_visa), ("ucas", build_ucas), ("outcomes", lambda: build_outcomes(prev.get("outcomes")))):
         try:
             new[key] = fn()
         except Exception as e:
