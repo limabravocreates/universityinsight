@@ -14,12 +14,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Pick the Wonkhe issue of the day (leaves issue.js untouched if the feed fails)
+        run: python scripts/fetch_issue.py
+        continue-on-error: true
       - name: Fetch headlines (leaves news.js untouched if too many lookups fail)
         run: python scripts/fetch_news.py --top 400
       - name: Commit
         run: |
           git config user.name "news-refresh"
           git config user.email "news-refresh@users.noreply.github.com"
-          git add news.js
+          git add news.js issue.js
           git diff --cached --quiet && { echo "No change"; exit 0; }
           git commit -m "Refresh news" && git pull --rebase && git push
