@@ -55,3 +55,5 @@ h2.hb{font-size:34px;line-height:1.15;margin:26px 0 14px}
 .db{padding:12px 0;border-bottom:1px solid #d5dbe3}.dbh b{font-size:15px}
 .dbt{position:relative;height:22px;margin:10px 0 8px;background:#eef1f5}.dbt u{position:absolute;top:0;bottom:0;width:1px;background:#8a96a6}.dbt s{position:absolute;top:9px;height:4px;background:#cfd6df}.dbt i{position:absolute;top:3px;width:16px;height:16px;border-radius:50%;margin-left:-8px;box-sizing:border-box}
 i.pro{background:#f7941d}i.sec{background:#00264d}.dbn{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}.dbn i{display:inline-block;position:static;width:10px;height:10px;border-radius:50%;margin:0 5px 0 0}.dbg{color:#4a5666;margin-top:2px}
+
+.kpis .kpi:last-child:nth-child(odd){grid-column:1/-1}.stack i{font-style:normal}.nao h3 a{color:var(--navy)}
