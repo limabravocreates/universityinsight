@@ -1,7 +1,7 @@
 name: Refresh leading indicators
 on:
   schedule:
-    - cron: '23 10 * * *'   # daily; commits only when GOV.UK or UCAS data changed
+    - cron: '23 */3 * * *'   # every 3 hours; commits only when GOV.UK or UCAS data changed
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -18,10 +18,19 @@ jobs:
         run: pip install openpyxl
       - name: Build indicators/data.js (keeps the previous block if a source fails)
         run: python scripts/build_indicators.py
+      - name: Update detector (writes status.js, fails the run if a source is stale or a job is not running)
+        id: detect
+        continue-on-error: true
+        run: python scripts/check_updates.py
       - name: Commit
         run: |
           git config user.name "indicators-refresh"
           git config user.email "indicators-refresh@users.noreply.github.com"
-          git add indicators/data.js
+          git add indicators/data.js status.js
           git diff --cached --quiet && { echo "No change"; exit 0; }
           git commit -m "Refresh leading indicators data" && git pull --rebase && git push
+      - name: Fail loudly if the detector found a problem
+        if: steps.detect.outcome == 'failure'
+        run: |
+          echo "A data source is stale or a refresh job is not running. See the detector step above."
+          exit 1
