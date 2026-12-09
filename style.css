@@ -46,3 +46,5 @@ a{color:var(--navy)}footer{border-top:1px solid var(--line);padding-top:16px}
 .nao{border:1px solid #d5dbe3;border-top:3px solid var(--or);padding:14px 16px;margin:14px 0;background:#f6f8fb}.nao h3{margin:2px 0 8px;font-size:16px}.nao ul{margin:0;padding-left:18px}.nao li{margin:6px 0}.nao li b{color:var(--navy)}.naolink{margin:8px 0 0}
 
 h2.hb{font-size:34px;line-height:1.15;margin:26px 0 14px}
+
+.blab{font-weight:700;color:var(--navy);font-size:15px;margin:12px 0 0}
