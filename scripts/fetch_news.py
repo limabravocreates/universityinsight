@@ -81,6 +81,8 @@ def aliases(name):
 
 
 def name_in_title(nm, title):
+    if len(title) > 200:
+        return False  # long social-media posts mention names in passing
     return any(name_in_title1(a, title) for a in (nm if isinstance(nm, list) else [nm]))
 
 
