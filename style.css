@@ -76,3 +76,5 @@ header.top a.hl{color:#fff;margin-left:auto;font-size:14px;border-bottom:2px sol
 html{scroll-behavior:smooth}.toc{border:1px solid var(--line);background:#f7f8fa;padding:12px 14px;margin:14px 0;font-size:15px}.toc b{color:var(--navy)}.toc ul{margin:6px 0 10px;padding-left:18px}.toc li{margin:5px 0}#sec-news,#sec-numbers,#sec-ind,#sec-refusals{scroll-margin-top:12px}
 
 .toc{display:block}.toc ul{display:block}.toc li a{font-weight:700;margin-right:4px}
+
+.cmt .pm{top:28px;bottom:auto;width:20px;height:20px;margin-left:-10px;background:var(--or)}
