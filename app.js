@@ -61,7 +61,7 @@ const bd={mode:'share',sel:(prov.find(p=>p.n.includes('University of Manchester'
 function bdView(){
 const p=D.prov[bd.sel];
 const m=bd.q.trim().length>1?prov.filter(x=>x.n.toLowerCase().includes(bd.q.trim().toLowerCase())).slice(0,6):prov.slice(0,6);
-let h=`<div class="kick">Higher education benchmarker</div><p class="lead">Pick a UK provider. Every figure comes from HESA open data, with the table and years shown.</p>`+
+let h=`<h2 class="hb">Higher education benchmarker</h2>`+
 btns([['share','Market share, benchmarks and news'],['screen','Prospect screener']],bd.mode,'mode');
 h+=`<h2>Provider: ${esc(p.n)}</h2><label>Search providers<input type="text" id="q" value="${esc(bd.q)}" placeholder="e.g. Leeds, Open University, Warwick"></label>
 <div class="row">${m.map(x=>`<button class="sm ${x.id===bd.sel?'dark':''}" data-pick="${x.id}">${esc(x.n)}</button>`).join('')}</div>
