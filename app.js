@@ -238,7 +238,7 @@ return`<div class="cm ${cls}"><div class="cmh"><b>${x.label}</b><span class="bdg
 return`<p class="cap" style="margin-top:0">Orange dot: the provider. Navy line: the sector. Shaded area: the pressure zone, beyond the threshold. Pressure signals come first.</p>`+cards}
 function screenRes(){const ms=metrics(bd.sel);const rows=ms.map(x=>{const v=bd.edits[x.id]??x.val;return{x,v,st:status(x,v)}});const fl=rows.filter(r=>r.st==='Pressure signal'),known=rows.filter(r=>r.v!=null).length;
 $('#res').innerHTML=`<div class="score"><span class="big">${fl.length}</span><span>pressure signals out of ${known} with data</span></div>`+cmpChart(rows)+`<h2>What to lead with</h2>`+(fl.length?`<ol class="l">${fl.map(r=>`<li><b>${r.x.label}</b>: ${r.x.angle}</li>`).join('')}</ol>`:'<p>No pressure signals against the sector on the figures available. This is a weaker opening for a turnaround pitch. Consider growth or positioning work instead.</p>')+needTrue(rows);}
-function bdRender(){$('#app').innerHTML=bdView();if(bd.mode==='share')liveNews(bd.sel);if(bd.mode==='screen')screenRes();
+function bdRender(){window.UICTX={view:{lead:'Sector view',share:'University view',screen:'Prospect screener'}[bd.mode]||bd.mode,provider:bd.mode==='lead'?'':D.prov[bd.sel].n};$('#app').innerHTML=bdView();if(bd.mode==='share')liveNews(bd.sel);if(bd.mode==='screen')screenRes();
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{bd.mode=b.dataset.mode;bdRender()});
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{bd.kind=b.dataset.kind;bdRender()});
 document.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{bd.ind=b.dataset.ind;bdRender()});
