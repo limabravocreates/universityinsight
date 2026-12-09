@@ -72,7 +72,7 @@ engage:['Public and community engagement','Offer an impact framework for engagem
 heritage:['Institutional reputation and community','Offer a stakeholder perception study, covering communities, alumni and partners.']};
 const bd={mode:'lead',ind:(location.hash==='#ucas'?'ucas':'visa'),sel:(prov.find(p=>p.n.includes('University of Manchester'))||prov[0]).id,q:'',kind:'enrol',edits:{}};
 function contents(){const a=(id,t,d)=>`<li><a href="#${id}">${t}</a> ${d}</li>`;return`<div class="toc"><b>On this page</b><ul>`+a('sec-news','Issue of the day','the lead sector story from Wonkhe')+a('sec-numbers','The sector in numbers','enrolments, international share, surplus and deficits')+a('sec-ind','Leading indicators','what is coming before the HESA results are updated')+(bd.ind==='ucas'?'':a('sec-refusals','Study visa refusals by country','Home Office grants and refusals'))+`</ul><b>Other views</b><ul><li><a href="#" data-mode="share">2 University view</a> pick a provider: market share, income, costs and news</li><li><a href="#" data-mode="screen">3 Prospect screener</a> pressure signals for a provider</li></ul></div>`}
-function sectorSoWhat(){const sec=D.sector,a=sec.s[SLY],f=sec.f[FLY],nu=100-pct(a[1],a[0]),df=f[7]?Math.round(f[6]/f[7]*100):null;return`${f1(nu)} of students have a non-UK permanent address; ${df}% of providers run deficits.`}
+function sectorSoWhat(){const sec=D.sector,a=sec.s[SLY],f=sec.f[FLY],nu=100-pct(a[1],a[0]),df=f[7]?Math.round(f[6]/f[7]*100):null;return`${f1(nu)} of students have non-UK permanent addresses; ${df}% of providers run deficits.`}
 function leadView(){const V=window.INDV;if(!V||!window.IND)return'<p>Leading indicator data is not available right now.</p>';return contents()+`<div id="sec-news">`+issueBlock(null,null)+`</div><div id="sec-numbers">`+sectorBackdrop().replace('The sector the university is being compared with','The sector in numbers').replace('</h2>','</h2>'+SW(sectorSoWhat()))+`</div><div id="sec-ind"><div class="kick">Leading indicators</div><h2>What is coming before the HESA results are updated</h2><p class="cap">Leading indicators show what is coming before the HESA results are updated. HESA results are published once a year. The Home Office and UCAS figures below arrive monthly or at each UCAS release, so they give an earlier read on international students and on demand for places.</p></div>`+btns([['visa','Visa demand (Home Office)'],['ucas','UCAS applicants']],bd.ind,'ind')+(bd.ind==='ucas'?V.ucas():V.visa())+`<div class="row"><button class="dark" data-mode="share">Next: choose a university and see market share, benchmarks and news</button></div><p class="cap">Data built ${V.built()}. Visa data refreshes monthly from GOV.UK, UCAS data when UCAS publishes. Figures are descriptive early signals, not forecasts.</p>`}
 function bdView(){
 const p=D.prov[bd.sel];
@@ -133,14 +133,14 @@ return`<section class="answer"><div class="kick">${kick}</div><h2 class="hl">${t
 function costSoWhat(nm,sI,sS,tI,tS){if(sI==null||sS==null)return`Too little cost data to judge this provider.`;const d=sI-sS;
 if(d>3)return`Staff costs take ${d.toFixed(1)} points more of income than the sector average.`;
 if(d<-3)return`Staff costs take ${Math.abs(d).toFixed(1)} points less of income than the sector average.`;
-return`Staff costs match the sector average, so cost structure does not set it apart.`}
+return`Staff costs match the sector average.`}
 function costBlock(id,bar,leg){const C=window.COST,p=C&&C.prov&&C.prov[id];if(!p||!(p[5]>0))return'';const nm=D.prov[id].n,S=C.sector,nmx=['Staff costs','Other operating expenses','Depreciation','Interest and finance costs','Restructuring'];
 const mk=v=>nmx.map((n,i)=>[n,Math.max(v[i]||0,0)/v[5]*100]);
 const sh=(a,b)=>b>0?a/b*100:null,pc=v=>v==null?'Not available':v.toFixed(1)+'%',pts=(a,b)=>a==null||b==null?'':(a-b>=0?'+':'')+(a-b).toFixed(1)+' points';
 const sI=sh(p[0],p[6]),sS=sh(S[0],S[6]),tI=sh(p[5],p[6]),tS=sh(S[5],S[6]);
 return SW(costSoWhat(nm,sI,sS,tI,tS))+`<p class="cap" style="margin-top:22px">Where the money goes, ${C.year}. Shares of total spending.</p><div class="blab">${nm}</div>${bar(mk(p))}${leg(mk(p))}<div class="blab">Sector average</div>${bar(mk(S))}${leg(mk(S))}`+facts([[`Staff costs, share of income`,pc(sI)+' (sector '+pc(sS)+')'+(sI!=null&&sS!=null?', '+pts(sI,sS)+' vs sector':'')],[`Total spending, share of income`,pc(tI)+' (sector '+pc(tS)+')'+(tI!=null&&tS!=null?', '+pts(tI,tS)+' vs sector':'')]])+`<p class="cap">Source: ${a(SF)}, expenditure lines, ${C.year}. Staff costs include non-cash pension accounting adjustments, which can move a single year. Spending above 100% of income means a deficit before gains and losses.</p>`}
 function marginSoWhat(nm,pm,sm,m0,y0){if(pm==null||sm==null)return`Too little finance data to judge margin.`;const gap=pm-sm;
-if(pm<0)return`Running a deficit of ${Math.abs(pm).toFixed(1)}% of income, against a sector margin of ${sm.toFixed(1)}%.`;
+if(pm<0)return`Deficit of ${Math.abs(pm).toFixed(1)}% of income, against a ${sm.toFixed(1)}% sector margin.`;
 if(gap<-3)return`Margin is ${Math.abs(gap).toFixed(1)} points below the sector, leaving thin headroom.`;
 if(gap>3)return`Margin is ${gap.toFixed(1)} points above the sector, leaving headroom to invest.`;
 return`Margin is close to the sector: ${pm.toFixed(1)}% against ${sm.toFixed(1)}%.`}
@@ -180,7 +180,7 @@ if(st==='Ahead of sector')return`${ab} points ${dir} the sector, better than mos
 return`${ab} points ${dir} the sector, inside the ${x.band} point threshold.`}
 function newsSoWhat(nm,nw,tags,flag){if(!nw.length)return`No recent headlines, so open with the HESA figures.`;
 const th=tags.slice(0,2).map(t=>TOP[t][0].toLowerCase());
-if(th.length)return`News clusters on ${th.join(' and ')}: a timely hook.`;
+if(th.length)return`News clusters on ${th[0]}: a timely hook.`;
 return`${nw.length} recent headline${nw.length===1?'':'s'}, none matching a pitch theme: background only.`}
 function shareView(){const id=bd.sel,p=D.prov[id],sec=D.sector,k=bd.kind,data=series(id,k),have=data.filter(d=>d.v!=null);
 const ms=metrics(id);
