@@ -15,6 +15,7 @@ FEED = 'https://wonkhe.com/feed'
 THEMES = [
     ('finance', 6, r'provider exit|market exit|insolven|bankrupt|financial (?:sustainab|health|risk|position|stress)|deficit|redundanc|cuts?\b|job losses|at risk|going bust|restructur|cash'),
     ('intl', 6, r'international (?:student|recruit|fee|market|income)|overseas|visa|immigration|graduate route|levy|dependants|cas allocation'),
+    ('demand', 6, r'ucas|applicants?\b|acceptances?|end of cycle|clearing|recruitment (?:round|cycle)|entrants'),
     ('fees', 5, r'tuition fee|fee cap|fee rise|fee increase|maintenance (?:loan|grant)|student loan|spending review|funding (?:settlement|cut|gap|model)|per[- ]student'),
     ('research', 3, r'research funding|ukri|\bref\b|research england|quality-related|\bqr\b'),
     ('workforce', 3, r'\bucu\b|strike|industrial action|pay (?:offer|deal|award)|pensions?|\busS\b|staff costs'),
