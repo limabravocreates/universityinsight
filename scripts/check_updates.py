@@ -142,11 +142,14 @@ def check_actions():
             if not runs:
                 out.append(row("job_" + wf, label, "overdue", "", "", "no completed run yet"))
                 continue
+            if wf == "refresh-indicators.yml":
+                # This job runs the check itself. Judging it by its own previous run would keep it failing forever.
+                out.append(row("job_" + wf, label, "current", NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "", "running now, every 3 hours"))
+                continue
             last = runs[0]
             ok = [r for r in runs if r["conclusion"] == "success"]
             age = (NOW - datetime.datetime.strptime(ok[0]["updated_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)).total_seconds() / 3600 if ok else 999
-            # The indicators job runs this check itself, so its own previous failure must not fail the next run (that loops forever).
-            if last["conclusion"] != "success" and wf != "refresh-indicators.yml":
+            if last["conclusion"] != "success":
                 out.append(row("job_" + wf, label, "stale", "", "", "latest run %s" % last["conclusion"]))
             elif age > limit:
                 out.append(row("job_" + wf, label, "overdue", "", "", "last success %.0f hours ago" % age))
