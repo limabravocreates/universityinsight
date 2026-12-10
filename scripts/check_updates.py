@@ -5,7 +5,7 @@ overdue or a refresh job is failing, so the GitHub Actions run turns red and the
 States: current, stale (upstream has something newer), overdue (expected release not seen),
 unchecked (source cannot be read from here), manual (refreshed by hand, shows next due date).
 """
-import datetime, json, re, sys, urllib.request
+import email.utils, datetime, json, re, sys, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -104,6 +104,16 @@ def check_news():
         issue = js_obj("issue.js")
         h = age_hours(issue["updated"])
         out.append(row("wonkhe", "Wonkhe issue of the day", "current" if h < 12 else "stale", issue["updated"], "", "checked every 3 hours" if h < 12 else "not refreshed for %.0f hours" % h))
+        # The run time can be fresh while the pick itself is old. Compare the lead with the newest Wonkhe story.
+        try:
+            lead_d = datetime.datetime.strptime(issue["lead"]["d"], "%Y-%m-%d").replace(tzinfo=datetime.timezone.utc)
+            feed = get("https://wonkhe.com/feed")
+            newest = max(email.utils.parsedate_to_datetime(m) for m in re.findall(r"<pubDate>([^<]+)</pubDate>", feed))
+            gap = (newest - lead_d).total_seconds() / 86400
+            if gap >= 2.0 or (NOW - lead_d).total_seconds() / 86400 > 3:
+                out.append(row("wonkhe_lead", "Wonkhe lead story", "stale", issue["lead"]["d"], newest.strftime("%Y-%m-%d"), "lead is %.0f days older than the newest Wonkhe story" % gap))
+        except Exception as e:
+            out.append(row("wonkhe_lead", "Wonkhe lead story", "unchecked", "", "", str(e)[:80]))
     except Exception as e:
         out.append(row("wonkhe", "Wonkhe issue of the day", "unchecked", "", "", str(e)[:80]))
     try:
