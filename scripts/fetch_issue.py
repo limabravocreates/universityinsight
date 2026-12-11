@@ -46,13 +46,29 @@ def main():
             n = len(re.findall(rx, text, re.I))
             if n and w * min(n, 2) > best: best, theme = w * min(n, 2), name
         age = (now - d).total_seconds() / 3600
-        items.append({'t': t, 'u': u, 'd': d.strftime('%Y-%m-%d'), 'desc': desc, 'theme': theme, 'score': best + (3 if age <= 36 else 1 if age <= 72 else 0), 'age': age})
+        items.append({'t': t, 'u': u, 'd': d.strftime('%Y-%m-%d'), 'desc': desc, 'theme': theme, 'score': best + (3 if age <= 36 else 1 if age <= 72 else 0), 'age': age, 'pub': it.findtext('pubDate')})
     if len(items) < 5:
         print('Too few items, leaving issue.js as it was'); return 0
-    pool = [i for i in items if i['age'] <= 72] or items[:5]
+    wide = [i for i in items if i['age'] <= 72] or items[:5]
+    themed = [i for i in wide if i['theme']]
+    if themed:
+        # Freshness first: the newest UK publication day with a relevant story wins, so yesterday's
+        # high-scoring story cannot hold the lead over today's. Theme score decides within the day.
+        try:
+            from zoneinfo import ZoneInfo
+            uk = ZoneInfo('Europe/London')
+        except Exception:
+            uk = timezone.utc
+        for i in themed:
+            i['day'] = parsedate_to_datetime(i['pub']).astimezone(uk).date().isoformat()
+        newest_day = max(i['day'] for i in themed)
+        pool = [i for i in themed if i['day'] == newest_day]
+    else:
+        pool = wide
     pool.sort(key=lambda i: (-i['score'], i['age']))
     lead = pool[0]
-    also = [i for i in pool[1:] if i['theme']][:2]
+    wide.sort(key=lambda i: (-i['score'], i['age']))
+    also = [i for i in wide if i is not lead and i['theme']][:2]
     out = {'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'source': 'https://wonkhe.com/',
            'lead': {k: lead[k] for k in ('t', 'u', 'd', 'desc', 'theme')},
            'also': [{k: i[k] for k in ('t', 'u', 'd')} for i in also]}
