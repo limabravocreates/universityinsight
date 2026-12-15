@@ -3,7 +3,7 @@
 Writes status.js (window.STATUS) for the site footer. Exit code 1 when a source is stale,
 overdue or a refresh job is failing, so the GitHub Actions run turns red and the owner is emailed.
 States: current, stale (upstream has something newer), overdue (expected release not seen),
-unchecked (source cannot be read from here), manual (refreshed by hand, shows next due date).
+unchecked (source cannot be read from here), manual (refreshed by hand).
 """
 import email.utils, datetime, json, re, sys, urllib.request
 from pathlib import Path
@@ -131,16 +131,11 @@ def check_news():
 def check_hesa():
     name = "HESA student and finance data"
     try:
-        have = js_obj_years()
-        return row("hesa", name, "manual", have, "", "refreshed by hand: HESA blocks automated downloads. Next check 15 December 2026")
+        sector = js_obj("data.js")["sector"]
+        have = "Students %s; finance %s" % (max(sector["s"]), max(sector["f"]))
+        return row("hesa", name, "manual", have, "", "refreshed by hand: HESA blocks automated downloads")
     except Exception as e:
         return row("hesa", name, "unchecked", "", "", str(e)[:80])
-
-
-def js_obj_years():
-    t = (ROOT / "data.js").read_text()
-    m = re.search(r'"years":\[([^\]]*)\]', t)
-    return m.group(1).split(",")[-1].strip('"') + " academic year"
 
 
 def check_actions():
