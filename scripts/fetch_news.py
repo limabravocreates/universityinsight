@@ -118,13 +118,15 @@ def fetch(name):
 def fetch_q(name, q):
     url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q, 'hl': 'en-GB', 'gl': 'GB', 'ceid': 'GB:en'})
     req = urllib.request.Request(url, headers={'User-Agent': UA})
-    try:
-        raw = urllib.request.urlopen(req, timeout=30).read()
-    except urllib.error.HTTPError as e:
-        if e.code != 429:
-            raise
-        time.sleep(45)  # rate limited: wait once, then retry
-        raw = urllib.request.urlopen(req, timeout=30).read()
+    raw = None
+    for wait in (45, 120, None):  # rate limited or briefly unavailable (429, 5xx): wait, then retry
+        try:
+            raw = urllib.request.urlopen(req, timeout=30).read()
+            break
+        except urllib.error.HTTPError as e:
+            if wait is None or not (e.code == 429 or e.code >= 500):
+                raise
+            time.sleep(wait)
     root = ET.fromstring(raw)
     items = []
     key = core(name).lower()
