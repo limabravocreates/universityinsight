@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FEED = 'https://wonkhe.com/feed'
+WONK_CORNER_FEED = 'https://wonkhe.com/wonk-corner/feed'
 THEMES = [
     ('finance', 6, r'provider exit|market exit|insolven|bankrupt|financial (?:sustainab|health|risk|position|stress)|deficit|redundanc|cuts?\b|job losses|at risk|going bust|restructur|cash'),
     ('intl', 6, r'international (?:student|recruit|fee|market|income)|overseas|visa|immigration|graduate route|levy|dependants|cas allocation'),
@@ -23,30 +24,49 @@ THEMES = [
 ]
 STOP = re.compile(r'\b(podcast|jobs? of the week|events?|webinar|newsletter|sponsored)\b', re.I)
 
-def get():
-    req = urllib.request.Request(FEED, headers={'User-Agent': 'UniversityInsight/1.0 (news-refresh; public feed)'})
+POSTCARD = re.compile(r'^higher education postcard\b', re.I)
+NEW_CONSULTATION = re.compile(
+    r'\b(?:ofs|office for students|dfe|department for education|ukri)\b.{0,45}'
+    r'\b(?:launch(?:es|ed)?|open(?:s|ed)?|publish(?:es|ed)?)\s+(?:(?:a|an|new|its|the|public)\s+){0,3}consultation\b',
+    re.I,
+)
+
+def get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'UniversityInsight/1.0 (news-refresh; public feed)'})
     return urllib.request.urlopen(req, timeout=30).read()
 
 def main():
     try:
-        root = ET.fromstring(get())
+        root = ET.fromstring(get(FEED))
     except Exception as e:
         print('Feed not readable, leaving issue.js as it was:', e); return 0
+    # Wonk Corner has its own RSS; the main feed does not carry these policy dispatches.
+    # Keep the main-feed refresh working if the secondary feed has a temporary outage.
+    entries = list(root.iter('item'))
+    try:
+        entries.extend(ET.fromstring(get(WONK_CORNER_FEED)).iter('item'))
+    except Exception as e:
+        print('Wonk Corner feed not readable, using the main feed only:', e)
     now = datetime.now(timezone.utc)
-    items = []
-    for it in root.iter('item'):
+    items, seen = [], set()
+    for it in entries:
         t = (it.findtext('title') or '').strip(); u = (it.findtext('link') or '').strip()
         desc = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', it.findtext('description') or '')).strip()
         try: d = parsedate_to_datetime(it.findtext('pubDate')).astimezone(timezone.utc)
         except Exception: continue
         if not t or not u.startswith('https://wonkhe.com/') or STOP.search(t): continue
+        key = u.rstrip('/')
+        if key in seen: continue
+        seen.add(key)
         text = t + ' ' + desc
         best, theme = 0, None
         for name, w, rx in THEMES:
             n = len(re.findall(rx, text, re.I))
             if n and w * min(n, 2) > best: best, theme = w * min(n, 2), name
+        # Give formal consultation launches extra weight without overriding high-scoring stories.
+        if NEW_CONSULTATION.search(text): best += 5
         age = (now - d).total_seconds() / 3600
-        items.append({'t': t, 'u': u, 'd': d.strftime('%Y-%m-%d'), 'desc': desc, 'theme': theme, 'score': best + (3 if age <= 36 else 1 if age <= 72 else 0), 'age': age, 'pub': it.findtext('pubDate')})
+        items.append({'t': t, 'u': u, 'd': d.strftime('%Y-%m-%d'), 'desc': desc, 'theme': theme, 'score': best + (3 if age <= 36 else 1 if age <= 72 else 0), 'age': age, 'pub': it.findtext('pubDate'), 'postcard': bool(POSTCARD.search(t))})
     if len(items) < 5:
         print('Too few items, leaving issue.js as it was'); return 0
     wide = [i for i in items if i['age'] <= 72] or items[:5]
@@ -65,7 +85,8 @@ def main():
         pool = [i for i in themed if i['day'] == newest_day]
     else:
         pool = wide
-    pool.sort(key=lambda i: (-i['score'], i['age']))
+    # Within the publication day, substantive articles outrank recurring postcards.
+    pool.sort(key=lambda i: (i['postcard'], -i['score'], i['age']))
     lead = pool[0]
     wide.sort(key=lambda i: (-i['score'], i['age']))
     also = [i for i in wide if i is not lead and i['theme']][:2]
