@@ -20,6 +20,10 @@ THEMES = [
     ('fees', 5, r'tuition fee|fee cap|fee rise|fee increase|maintenance (?:loan|grant)|student loan|spending review|funding (?:settlement|cut|gap|model)|per[- ]student'),
     ('research', 3, r'research funding|ukri|\bref\b|research england|quality-related|\bqr\b'),
     ('workforce', 3, r'\bucu\b|strike|industrial action|pay (?:offer|deal|award)|pensions?|\busS\b|staff costs'),
+    # Match outcome measures, work-based degree pathways, and employment research rather than general skills commentary.
+    ('employment', 3, r'\bgraduate outcomes\b|\b(?:sandwich (?:course|placement)s?|degree apprenticeships?)\b|'
+     r'\A(?=.*\b(?:skills england|employer skills survey|labour market statistics|new (?:research|survey|data|figures)|research (?:finds|shows))\b)'
+     r'.*\bgraduate (?:jobs?|employment|unemployment|hiring|recruitment|employability|earnings)\b'),
     ('regulation', 2, r'\bofs\b|office for students|regulat|nao\b|national audit|dfe|department for education|white paper|post-16'),
 ]
 STOP = re.compile(r'\b(podcast|jobs? of the week|events?|webinar|newsletter|sponsored)\b', re.I)
