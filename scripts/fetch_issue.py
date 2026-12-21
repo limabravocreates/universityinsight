@@ -24,7 +24,7 @@ THEMES = [
     ('employment', 3, r'\bgraduate outcomes\b|\b(?:sandwich (?:course|placement)s?|degree apprenticeships?)\b|'
      r'\A(?=.*\b(?:skills england|employer skills survey|labour market statistics|new (?:research|survey|data|figures)|research (?:finds|shows))\b)'
      r'.*\bgraduate (?:jobs?|employment|unemployment|hiring|recruitment|employability|earnings)\b'),
-    ('regulation', 2, r'\bofs\b|office for students|regulat|nao\b|national audit|dfe|department for education|white paper|post-16'),
+    ('regulation', 2, r'\bofs\b|office for students|regulat|nao\b|national audit|dfe|department for education|white paper|post-16|\bstatutory duty of care\b|\b(?:higher education|university|universities|students?)\b.{0,55}\bduty of care\b|\bduty of care\b.{0,55}\b(?:higher education|university|universities|students?)\b'),
 ]
 STOP = re.compile(r'\b(podcast|jobs? of the week|events?|webinar|newsletter|sponsored)\b', re.I)
 
