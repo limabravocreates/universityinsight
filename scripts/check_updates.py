@@ -7,6 +7,10 @@ unchecked (source cannot be read from here), manual (refreshed by hand).
 """
 import email.utils, datetime, json, re, sys, urllib.request
 from pathlib import Path
+from xml.etree import ElementTree as ET
+from zoneinfo import ZoneInfo
+
+from fetch_issue import FEED, WONK_CORNER_FEED, STOP, THEMES
 
 ROOT = Path(__file__).resolve().parent.parent
 UA = {"User-Agent": "Mozilla/5.0 (compatible; update-detector)"}
@@ -98,20 +102,60 @@ def age_hours(iso):
     return (NOW - d).total_seconds() / 3600
 
 
+UK = ZoneInfo("Europe/London")
+
+
+def check_wonkhe_lead(issue):
+    name = "Wonkhe lead story"
+    have = issue["lead"]["d"]
+    # The selector stores UTC dates. Recover the UK publication date from the feed
+    # when the lead is still listed, so a BST midnight does not look like a day lag.
+    lead_day = datetime.date.fromisoformat(have)
+    eligible = []
+    problems = []
+    for url in (FEED, WONK_CORNER_FEED):
+        try:
+            entries = list(ET.fromstring(get(url)).iter("item"))
+            if not entries:
+                raise ValueError("no RSS items")
+        except Exception as e:
+            problems.append(str(e)[:80])
+            continue
+        for it in entries:
+            title = (it.findtext("title") or "").strip()
+            link = (it.findtext("link") or "").strip()
+            try:
+                day = email.utils.parsedate_to_datetime(it.findtext("pubDate")).astimezone(UK).date()
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if link and link.rstrip("/") == issue["lead"]["u"].rstrip("/"):
+                lead_day = day
+            if not title or not link.startswith("https://wonkhe.com/") or STOP.search(title):
+                continue
+            desc = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", it.findtext("description") or "")).strip()
+            if any(re.search(rx, title + " " + desc, re.I) for _, _, rx in THEMES):
+                eligible.append(day)
+    newest = max(eligible, default=None)
+    if newest is not None and (gap := (newest - lead_day).days) >= 2:
+        return row("wonkhe_lead", name, "stale", have, newest.isoformat(),
+                   "lead trails the newest relevant publication day by %d days" % gap)
+    if problems:
+        return row("wonkhe_lead", name, "unchecked", have, "", "could not read both Wonkhe feeds")
+    return None
+
+
 def check_news():
     out = []
     try:
         issue = js_obj("issue.js")
         h = age_hours(issue["updated"])
         out.append(row("wonkhe", "Wonkhe issue of the day", "current" if h < 12 else "stale", issue["updated"], "", "checked every 3 hours" if h < 12 else "not refreshed for %.0f hours" % h))
-        # The run time can be fresh while the pick itself is old. Compare the lead with the newest Wonkhe story.
+        # A quiet publishing period is not a failed refresh. The independent check
+        # above still alerts if the selector has not refreshed in 12 hours.
         try:
-            lead_d = datetime.datetime.strptime(issue["lead"]["d"], "%Y-%m-%d").replace(tzinfo=datetime.timezone.utc)
-            feed = get("https://wonkhe.com/feed")
-            newest = max(email.utils.parsedate_to_datetime(m) for m in re.findall(r"<pubDate>([^<]+)</pubDate>", feed))
-            gap = (newest - lead_d).total_seconds() / 86400
-            if gap >= 2.0 or (NOW - lead_d).total_seconds() / 86400 > 3:
-                out.append(row("wonkhe_lead", "Wonkhe lead story", "stale", issue["lead"]["d"], newest.strftime("%Y-%m-%d"), "lead is %.0f days older than the newest Wonkhe story" % gap))
+            lead_status = check_wonkhe_lead(issue)
+            if lead_status:
+                out.append(lead_status)
         except Exception as e:
             out.append(row("wonkhe_lead", "Wonkhe lead story", "unchecked", "", "", str(e)[:80]))
     except Exception as e:
