@@ -10,7 +10,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
 
-from fetch_issue import FEED, WONK_CORNER_FEED, STOP, THEMES
+from fetch_issue import FEED, WONK_CORNER_FEED, STOP, THEMES, WINDOW_HOURS
 
 ROOT = Path(__file__).resolve().parent.parent
 UA = {"User-Agent": "Mozilla/5.0 (compatible; update-detector)"}
@@ -131,6 +131,9 @@ def check_wonkhe_lead(issue):
             if link and link.rstrip("/") == issue["lead"]["u"].rstrip("/"):
                 lead_day = day
             if not title or not link.startswith("https://wonkhe.com/") or STOP.search(title):
+                continue
+            # Only stories inside the selector's own window can win, so anything older is not a miss.
+            if (NOW - email.utils.parsedate_to_datetime(it.findtext("pubDate"))).total_seconds() > WINDOW_HOURS * 3600:
                 continue
             desc = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", it.findtext("description") or "")).strip()
             if any(re.search(rx, title + " " + desc, re.I) for _, _, rx in THEMES):
