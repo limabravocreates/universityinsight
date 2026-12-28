@@ -201,10 +201,16 @@ def check_actions():
             last = runs[0]
             ok = [r for r in runs if r["conclusion"] == "success"]
             age = (NOW - datetime.datetime.strptime(ok[0]["updated_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)).total_seconds() / 3600 if ok else 999
-            if last["conclusion"] != "success":
+            # A cancelled run on its own is not a failed refresh: the job may have been cut off while the
+            # previous cycle's data is still current. Staleness of the data is judged below, by the age of
+            # the last success. A failed or timed-out run is a real problem and is reported as one.
+            if last["conclusion"] in ("failure", "timed_out"):
                 out.append(row("job_" + wf, label, "stale", "", "", "latest run %s" % last["conclusion"]))
             elif age > limit:
                 out.append(row("job_" + wf, label, "overdue", "", "", "last success %.0f hours ago" % age))
+            elif last["conclusion"] != "success":
+                out.append(row("job_" + wf, label, "current", ok[0]["updated_at"], "",
+                               "latest run %s, last success %.0f hours ago" % (last["conclusion"], age)))
             else:
                 out.append(row("job_" + wf, label, "current", ok[0]["updated_at"], "", "last success %.0f hours ago" % age))
         except Exception as e:
