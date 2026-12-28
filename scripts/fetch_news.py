@@ -9,13 +9,19 @@ Rules
   fail the file is left untouched and the script exits with an error.
 Output: news.js = window.NEWS = {ukprn: [{t,u,d,tag,src}]}; window.NEWS_META = {updated, checked, withNews, failed}
 """
-import json, re, sys, time, pathlib, datetime, html, urllib.request, urllib.parse, urllib.error
+import json, re, sys, time, pathlib, datetime, html, threading, urllib.request, urllib.parse, urllib.error
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOP_N = int(sys.argv[sys.argv.index('--top') + 1]) if '--top' in sys.argv else 400
-DELAY = 3.0
+# Pace requests rather than pausing after each provider: 1.0s between requests keeps the run inside the
+# job's time limit while staying gentle on the public Google News feed. The old 3s per-provider pause,
+# doubled for providers that needed the broader second query, is what pushed runs towards the 90 minute cap.
+PACE = 1.0
+# Hard budget for starting lookups. Anything not reached keeps its previous headlines and is reported as
+# deferred, so a slow or throttled run still commits instead of being cancelled with nothing written.
+BUDGET_MINUTES = 40
 MAX_AGE, KEEP_AGE, PER_PROV = 30, 30, 5
 UA = 'Mozilla/5.0 (compatible; UniversityInsight news refresh)'
 
@@ -110,9 +116,22 @@ def fetch(name):
     q = '(' + ' OR '.join('"%s"' % a for a in aliases(name)) + ')'
     items = fetch_q(name, f'{q} when:{MAX_AGE}d')
     if not items:
-        time.sleep(DELAY)
         items = fetch_q(name, f'{q} UK university news when:{MAX_AGE}d')
     return items
+
+
+_pace_lock = threading.Lock()
+_pace_next = 0.0
+
+
+def pace():
+    """Start requests at least PACE seconds apart, whatever the latency of the previous one."""
+    global _pace_next
+    with _pace_lock:
+        wait = _pace_next - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _pace_next = time.monotonic() + PACE
 
 
 def fetch_q(name, q):
@@ -121,6 +140,7 @@ def fetch_q(name, q):
     raw = None
     for wait in (45, 120, None):  # rate limited or briefly unavailable (429, 5xx): wait, then retry
         try:
+            pace()
             raw = urllib.request.urlopen(req, timeout=30).read()
             break
         except urllib.error.HTTPError as e:
@@ -162,8 +182,17 @@ def main():
     old = load_js(ROOT / 'news.js', 'NEWS')
     old_news = old.get('news', {}) if 'news' in old else old
     today = datetime.date.today()
-    news, failed, ok = {}, 0, 0
+    news, failed, ok, deferred = {}, 0, 0, 0
+    started = time.monotonic()
     for i, (_, pid, name) in enumerate(provs):
+        if time.monotonic() - started > BUDGET_MINUTES * 60:
+            deferred = len(provs) - i
+            print(f'Time budget reached: {deferred} providers keep their previous headlines', file=sys.stderr)
+            for _, dpid, _ in provs[i:]:
+                keep = [x for x in old_news.get(dpid, []) if (today - datetime.date.fromisoformat(x['d'])).days <= KEEP_AGE]
+                if keep:
+                    news[dpid] = keep
+            break
         try:
             items = fetch(name)
             ok += 1
@@ -177,10 +206,12 @@ def main():
                 news[pid] = keep
             if failed >= 10 and ok == 0:
                 break
-        time.sleep(DELAY)
-    if ok < max(5, len(provs) * 0.5):
+    # Coverage is refreshed lookups plus providers deliberately left on their previous headlines by the
+    # budget. Only a run that mostly failed leaves news.js untouched.
+    if ok + deferred < max(5, len(provs) * 0.5):
         sys.exit(f'Only {ok} of {len(provs)} lookups worked, leaving news.js unchanged')
-    meta = {'updated': today.isoformat(), 'checked': len(provs), 'withNews': sum(1 for k in news if k in {p[1] for p in provs}), 'failed': failed}
+    meta = {'updated': today.isoformat(), 'checked': len(provs), 'attempted': ok + failed, 'deferred': deferred,
+            'withNews': sum(1 for k in news if k in {p[1] for p in provs}), 'failed': failed}
     (ROOT / 'news.js').write_text('window.NEWS = ' + json.dumps(news, ensure_ascii=False, separators=(',', ':')) + ';\nwindow.NEWS_META = ' + json.dumps(meta) + ';\n')
     print(meta)
 
