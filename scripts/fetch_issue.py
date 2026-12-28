@@ -31,6 +31,10 @@ THEMES = [
 ]
 STOP = re.compile(r'\b(podcast|jobs? of the week|events?|webinar|newsletter|sponsored)\b', re.I)
 
+# How far back a story stays eligible. Wide enough that the newest relevant story still wins
+# during a quiet period such as the winter break, while app.js falls back to the NAO card past 5 days.
+WINDOW_HOURS = 168
+
 POSTCARD = re.compile(r'^higher education postcard\b', re.I)
 NEW_CONSULTATION = re.compile(
     r'\b(?:ofs|office for students|dfe|department for education|ukri)\b.{0,45}'
@@ -76,7 +80,7 @@ def main():
         items.append({'t': t, 'u': u, 'd': d.strftime('%Y-%m-%d'), 'desc': desc, 'theme': theme, 'score': best + (3 if age <= 36 else 1 if age <= 72 else 0), 'age': age, 'pub': it.findtext('pubDate'), 'postcard': bool(POSTCARD.search(t))})
     if len(items) < 5:
         print('Too few items, leaving issue.js as it was'); return 0
-    wide = [i for i in items if i['age'] <= 72] or items[:5]
+    wide = [i for i in items if i['age'] <= WINDOW_HOURS] or items[:5]
     themed = [i for i in wide if i['theme']]
     if themed:
         # Freshness first: the newest UK publication day with a relevant story wins, so yesterday's
