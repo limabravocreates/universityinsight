@@ -32,7 +32,7 @@ THEMES = [
 STOP = re.compile(r'\b(podcast|jobs? of the week|events?|webinar|newsletter|sponsored)\b', re.I)
 
 # How far back a story stays eligible. Wide enough that the newest relevant story still wins
-# during a quiet period such as the winter break, while app.js falls back to the NAO card past 5 days.
+# during a quiet period such as the winter break, while app.js falls back to the NAO card past 7 days.
 WINDOW_HOURS = 168
 
 POSTCARD = re.compile(r'^higher education postcard\b', re.I)
