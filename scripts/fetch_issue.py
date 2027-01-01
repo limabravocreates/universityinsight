@@ -80,22 +80,33 @@ def main():
         items.append({'t': t, 'u': u, 'd': d.strftime('%Y-%m-%d'), 'desc': desc, 'theme': theme, 'score': best + (3 if age <= 36 else 1 if age <= 72 else 0), 'age': age, 'pub': it.findtext('pubDate'), 'postcard': bool(POSTCARD.search(t))})
     if len(items) < 5:
         print('Too few items, leaving issue.js as it was'); return 0
+    try:
+        from zoneinfo import ZoneInfo
+        uk = ZoneInfo('Europe/London')
+    except Exception:
+        uk = timezone.utc
     wide = [i for i in items if i['age'] <= WINDOW_HOURS] or items[:5]
     themed = [i for i in wide if i['theme']]
     if themed:
         # Freshness first: the newest UK publication day with a relevant story wins, so yesterday's
         # high-scoring story cannot hold the lead over today's. Theme score decides within the day.
-        try:
-            from zoneinfo import ZoneInfo
-            uk = ZoneInfo('Europe/London')
-        except Exception:
-            uk = timezone.utc
         for i in themed:
             i['day'] = parsedate_to_datetime(i['pub']).astimezone(uk).date().isoformat()
         newest_day = max(i['day'] for i in themed)
         pool = [i for i in themed if i['day'] == newest_day]
     else:
-        pool = wide
+        # Nothing relevant inside the window. Fall back to the newest relevant story anywhere on the
+        # feed, not to the newest item of any kind, so an off-brief piece (another country's domestic
+        # student politics, say) cannot lead a UK higher education card. app.js shows the NAO card while
+        # that older lead is past its own window.
+        older = [i for i in items if i['theme']]
+        if older:
+            for i in older:
+                i['day'] = parsedate_to_datetime(i['pub']).astimezone(uk).date().isoformat()
+            newest_day = max(i['day'] for i in older)
+            pool = [i for i in older if i['day'] == newest_day]
+        else:
+            pool = wide
     # Within the publication day, substantive articles outrank recurring postcards.
     pool.sort(key=lambda i: (i['postcard'], -i['score'], i['age']))
     lead = pool[0]
